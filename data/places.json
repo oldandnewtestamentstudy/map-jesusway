@@ -151,7 +151,18 @@
   "g_cappadocia": {"name": "Каппадокия", "lonlat": [35.3, 38.7], "type": "region"},
   "g_bithynia": {"name": "Вифиния", "lonlat": [30.6, 40.55], "type": "region"},
   "g_libya": {"name": "Ливия", "lonlat": [22.5, 31.6], "type": "region"},
-  "g_illyricum": {"name": "Иллирик", "lonlat": [19.6, 42.1], "type": "region"},
+  "g_illyricum": {
+    "name": "Иллирик",
+    "lonlat": [18.3, 43.55],
+    "type": "region",
+    "note": "общее название земель на восточном берегу Адриатического моря; при Павле — римские провинции Далмация (на юге, у моря) и Паннония (на севере)"
+  },
+  "g_dalmatia": {
+    "name": "Далматия",
+    "lonlat": [19.0, 42.75],
+    "type": "region",
+    "note": "римская провинция на берегу Адриатического моря, южная часть Иллирика"
+  },
   "g_judea_big": {"name": "Иудея", "lonlat": [34.95, 31.15], "type": "region"},
   "p_galilee": {"name": "Галилея", "lonlat": [35.33, 32.9], "type": "region", "view": "pal"},
   "p_samaria": {"name": "Самария", "lonlat": [35.1, 32.36], "type": "region", "view": "pal"},
