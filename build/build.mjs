@@ -22,7 +22,9 @@ function readJson(file) {
 const views = readJson('data/views.json');
 const places = readJson('data/places.json');
 const order = readJson('data/books/index.json');
-const paul = readJson('data/routes/paul.json');
+const epochs = readJson('data/epochs.json');
+const routeFiles = fs.readdirSync(path.join(ROOT, 'data/routes')).filter(f => f.endsWith('.json') && f !== 'christ.json').sort();
+const routeSets = routeFiles.map(f => [`data/routes/${f}`, readJson(`data/routes/${f}`)]);
 const christ = readJson('data/routes/christ.json');
 const terr = readJson('data/regions/palestine-30.json');
 const base = readJson('geo/base.json');
@@ -49,7 +51,8 @@ const F = 'data/places.json';
 for (const [id, p] of Object.entries(places)) {
   const w = `место «${id}»`;
   if (!/^[a-z0-9_]+$/.test(id)) err(F, `${w}: в имени-ключе только латинские строчные буквы, цифры и «_»`);
-  unknownKeys(F, w, p, ['name', 'lonlat', 'type', 'view', 'label', 'key', 'on_land', 'note']);
+  unknownKeys(F, w, p, ['name', 'lonlat', 'type', 'view', 'label', 'key', 'on_land', 'note', 'epochs']);
+  if (p.epochs !== undefined && (!Array.isArray(p.epochs) || !p.epochs.every(e => epochs[e]))) err(F, `${w}: epochs — список эпох из data/epochs.json: ${Object.keys(epochs).join(', ')}`);
   if (!str(p.name)) err(F, `${w}: нет названия (name)`);
   checkPt(F, w, p.lonlat);
   if (p.type !== undefined && !TYPES[p.type]) err(F, `${w}: type может быть ${Object.keys(TYPES).join(', ')} или отсутствовать (город)`);
@@ -78,7 +81,8 @@ else {
 const books = (Array.isArray(order) ? order : []).filter(id => bookFiles.includes(id)).map(id => {
   const file = `data/books/${id}.json`, b = readJson(file);
   if (!b) return null;
-  unknownKeys(file, 'книга', b, ['id', 'group', 'name', 'view', 'routes', 'items']);
+  unknownKeys(file, 'книга', b, ['id', 'group', 'name', 'epoch', 'view', 'routes', 'items']);
+  if (b.epoch !== undefined && !epochs[b.epoch]) err(file, `эпоха «${b.epoch}» не описана в data/epochs.json`);
   if (b.id !== id) err(file, `id внутри файла («${b.id}») должен совпадать с именем файла («${id}»)`);
   if (!str(b.group)) err(file, 'нет раздела (group), например «Евангелия»');
   if (!str(b.name)) err(file, 'нет названия книги (name)');
@@ -97,16 +101,25 @@ const books = (Array.isArray(order) ? order : []).filter(id => bookFiles.include
   return b;
 }).filter(Boolean);
 
-// маршруты Павла
-const PF = 'data/routes/paul.json';
-const wps = paul.waypoints || {};
-for (const [id, v] of Object.entries(wps)) {
-  if (places[id]) err(PF, `точка-поворот «${id}» совпадает по имени с местом из places.json`);
-  checkPt(PF, `точка «${id}»`, v);
+// маршруты (routes/*.json, кроме christ.json): у каждого файла своя эпоха
+const wps = {}, journeys = {};
+for (const [PF, rs] of routeSets) {
+  if (!rs) continue;
+  unknownKeys(PF, 'файл', rs, ['epoch', 'journeys', 'waypoints']);
+  if (!epochs[rs.epoch]) err(PF, `нужна эпоха (epoch) из data/epochs.json: ${Object.keys(epochs).join(', ')}`);
+  for (const [id, v] of Object.entries(rs.waypoints || {})) {
+    if (places[id]) err(PF, `точка-поворот «${id}» совпадает по имени с местом из places.json`);
+    if (wps[id]) err(PF, `точка-поворот «${id}» уже есть в другом файле маршрутов`);
+    checkPt(PF, `точка «${id}»`, v); wps[id] = v;
+  }
+  for (const [id, j] of Object.entries(rs.journeys || {})) {
+    if (journeys[id]) err(PF, `маршрут «${id}» уже есть в другом файле`);
+    journeys[id] = { ...j, ep: rs.epoch, file: PF };
+  }
 }
-for (const [id, j] of Object.entries(paul.journeys || {})) {
-  const w = `маршрут «${id}»`;
-  unknownKeys(PF, w, j, ['name', 'stops']);
+for (const [id, j] of Object.entries(journeys)) {
+  const w = `маршрут «${id}»`, PF = j.file;
+  unknownKeys(PF, w, j, ['name', 'stops', 'ep', 'file']);
   if (!str(j.name)) err(PF, `${w}: нет названия`);
   if (!Array.isArray(j.stops) || j.stops.length < 2) err(PF, `${w}: нужно хотя бы две остановки`);
   for (const s of j.stops || []) if (!wps[s] && (!places[s] || places[s].type)) err(PF, `${w}: остановки «${s}» нет ни среди городов places.json, ни в waypoints`);
@@ -158,15 +171,28 @@ for (const [id, p] of Object.entries(places)) {
   PL[id] = o;
 }
 const BOOKS = books.map(b => {
-  const o = { id: b.id, g: b.group, n: b.name, view: b.view };
+  const o = { id: b.id, g: b.group, n: b.name, e: b.epoch || 'nt', view: b.view };
   if (b.routes) o.routes = 1;
   o.items = b.items.map(it => it.role ? [it.place, it.ref, it.text, it.role] : [it.place, it.ref, it.text]);
   return o;
 });
 const J = {};
-for (const [id, j] of Object.entries(paul.journeys)) J[id] = { name: j.name, pts: j.stops };
+for (const [id, j] of Object.entries(journeys)) J[id] = { name: j.name, pts: j.stops, ep: j.ep };
+// эпохи мест: явно (epochs) или по книгам, где место упомянуто; иначе Новый Завет.
+// Физическая карта (горы, реки, моря) — во всех эпохах, если не сказано иначе.
+const PE = {};
+for (const b of books) for (const it of b.items) (PE[it.place] = PE[it.place] || new Set()).add(b.epoch || 'nt');
+for (const j of Object.values(journeys)) for (const st of j.stops) if (places[st]) (PE[st] = PE[st] || new Set()).add(j.ep);
+for (const [id, p] of Object.entries(places)) {
+  if (p.epochs) PE[id] = new Set([...p.epochs, ...(PE[id] || [])]);   // явные эпохи + эпохи книг
+  else if (p.type === 'feature' || p.type === 'sea') PE[id] = new Set(['*']);
+  else if (!PE[id]) PE[id] = new Set(['nt']);
+}
+for (const id in PE) PE[id] = [...PE[id]];
+const EPOCHS = epochs;
 
-const consts = { LAND: base.LAND, LAKES: base.LAKES, RIVERS: base.RIVERS, GRAT: base.GRAT, XY, BOXES, TERR, INNER, CROUTES, PL, SEAS, BOOKS, J };
+const MAP = { w: P.width, h: P.height };
+const consts = { MAP, LAND: base.LAND, LAKES: base.LAKES, RIVERS: base.RIVERS, GRAT: base.GRAT, XY, BOXES, TERR, INNER, CROUTES, PL, PE, SEAS, BOOKS, J, EPOCHS };
 const DATA = Object.entries(consts).map(([k, v]) => `const ${k}=${JSON.stringify(v)};`).join('\n');
 
 if (atlasSrc.split('/*DATA*/').length !== 2) { err('src/atlas.html', 'метка /*DATA*/ должна встречаться ровно один раз'); fail(); }

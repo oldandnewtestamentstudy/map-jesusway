@@ -14,6 +14,7 @@
   --region:#9C8F76; --seaTxt:#6F8D97; --dim:#B9AE98;
   --act:#8E1F30; --actFill:#F6D7A0; --sel:#D4A83A; --from:#2B5C8A;
   --j1:#9B2335; --j2:#B07A10; --j3:#1C7A8A; --j4:#2B3A67;
+  --a1:var(--j1); --a2:var(--j3); --a3:var(--j2); --a4:var(--j4);
   --t1:rgba(196,92,64,.13); --t2:rgba(70,140,70,.15); --t3:rgba(100,90,175,.13); --t4:rgba(200,150,40,.17);
   --b1:#B5654E; --b2:#4E8A4E; --b3:#7068B0; --b4:#B08A2A; --cr1:#A3361E; --cr2:#1F5FA8;
   --f-disp:'Oswald','Arial Narrow',Arial,sans-serif; --f-map:'Lora',Georgia,serif; --f-ui:'Rubik',Arial,sans-serif;
@@ -75,7 +76,7 @@ svg#map.drag{cursor:grabbing}
 .phys.on{fill:var(--act);font-weight:600}
 .ring{fill:none;stroke:var(--act);stroke-dasharray:5 5;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 .route{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:3;opacity:.85}
-.route.j4{stroke-dasharray:7 6}
+.route.j4,.route.a4{stroke-dasharray:7 6}
 .arrow{fill:none;stroke:var(--from);stroke-width:2.4;stroke-dasharray:8 6;vector-effect:non-scaling-stroke}
 .city .dot{fill:var(--panel);stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .city .hit{fill:transparent;cursor:pointer}
@@ -154,7 +155,7 @@ footer{margin-top:10px;font-size:12px;color:var(--soft)}
 <div class="app" id="app">
   <header>
     <div>
-      <p class="eyebrow">Новый Завет</p>
+      <p class="eyebrow" id="ep-name">Новый Завет</p>
       <h1>Библейский атлас</h1>
     </div>
     <div class="tools">
@@ -209,7 +210,7 @@ footer{margin-top:10px;font-size:12px;color:var(--soft)}
         <input type="search" id="q" placeholder="Например: Кана, Ефес, Мелит" autocomplete="off" aria-label="Найти место">
         <ul class="results" id="res"></ul>
       </div>
-      <div class="box">
+      <div class="box" id="nt-pal">
         <h2>Палестина времён Христа</h2>
         <label class="tg"><input type="checkbox" id="t-terr"><span>Области и правители, около 30 г.<small>«…Понтий Пилат начальствовал в Иудее, Ирод был четвертовластником в Галилее, Филипп… в Итурее и Трахонитской области» (Лк 3:1)</small></span></label>
         <div class="tleg" id="tleg">
@@ -222,8 +223,8 @@ footer{margin-top:10px;font-size:12px;color:var(--soft)}
         <label class="tg"><input type="checkbox" id="t-cr1"><i style="--c:var(--cr1)"></i><span>Путь через Самарию<small>Короткий, около трёх дней; так шёл Иисус в Ин 4:3–5, 43</small></span></label>
         <label class="tg"><input type="checkbox" id="t-cr2"><i class="d" style="--c:var(--cr2)"></i><span>В обход Самарии — через Перею и Иерихон<small>Обычный путь галилейских паломников; ср. Мк 10:1, 46. «Иудеи с самарянами не сообщаются» (Ин 4:9)</small></span></label>
       </div>
-      <div class="box">
-        <h2>Путешествия Павла</h2>
+      <div class="box" id="routes-box">
+        <h2 id="routes-h">Путешествия Павла</h2>
         <div class="legend" id="legend"></div>
       </div>
     </aside>
@@ -244,14 +245,15 @@ $('#land').setAttribute('d',LAND);$('#grat').setAttribute('d',GRAT);$('#lakes').
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- view ---------- */
-const W=1200,H=720;
+const W=MAP.w,H=MAP.h;   // размер всей карты — из data/views.json
+const ZREF=1200;           // ширина первой карты (Средиземноморье): пороги приближения считаются от неё
 function asp(){const r=svg.getBoundingClientRect();return r.width?r.height/r.width:H/W}
 let vb=[0,0,W,W*asp()];
 function clampVb(b){let[x,y,w]=b;const A=asp();w=Math.max(14,Math.min(W*1.05,w));const h=w*A;
   x=w>=W?(W-w)/2:Math.max(0,Math.min(W-w,x));y=h>=H?(H-h)/2:Math.max(0,Math.min(H-h,y));return[x,y,w,h]}
 function fitBox(b,pad=1){let[x,y,w,h]=b;const cx=x+w/2,cy=y+h/2;w*=pad;h*=pad;const A=asp();const nw=Math.max(w,h/A);return clampVb([cx-nw/2,cy-nw*A/2,nw])}
 function pxk(){const r=svg.getBoundingClientRect();return vb[2]/(r.width||W)}
-function zf(){return vb[2]/W}
+function zf(){return vb[2]/ZREF}
 function apply(){svg.setAttribute('viewBox',vb.map(v=>v.toFixed(3)).join(' '));restyle()}
 let anim=null;
 function animateTo(t,ms=750){cancelAnimationFrame(anim);const f=vb.slice(),t0=performance.now();if(matchMedia('(prefers-reduced-motion: reduce)').matches)ms=1;
@@ -277,11 +279,12 @@ let LS=store.get('atlas-ls',1.15);
 $('#lup').onclick=()=>{LS=Math.min(2,+(LS+0.15).toFixed(2));store.set('atlas-ls',LS);restyle()};
 $('#ldn').onclick=()=>{LS=Math.max(0.7,+(LS-0.15).toFixed(2));store.set('atlas-ls',LS);restyle()};
 let lastA=asp();new ResizeObserver(()=>{const A=asp();if(Math.abs(A-lastA)>0.005){lastA=A;vb=clampVb([vb[0]+vb[2]/2-vb[2]/2,vb[1],vb[2]])}apply()}).observe(svg);
-function setView(v){$('#v-pal').setAttribute('aria-pressed',String(v==='pal'));$('#v-med').setAttribute('aria-pressed',String(v==='med'))}
-function goView(v){animateTo(fitBox(BOXES[v],v==='pal'?1.04:1));setView(v);renderQuick(v)}
+function setView(v){if(ep!=='nt')v=null;$('#v-pal').setAttribute('aria-pressed',String(v==='pal'));$('#v-med').setAttribute('aria-pressed',String(v==='med'))}
+function goView(v){if(ep!=='nt'){if(book&&book.e!=='nt')setBook(null,false);setEp('nt');if(sel&&!inEp(sel)){sel=null;$('#fx').innerHTML='';renderCard();syncHash()}}animateTo(fitBox(BOXES[v],v==='pal'?1.04:1));setView(v);renderQuick(v)}
 $('#v-pal').onclick=()=>goView('pal');$('#v-med').onclick=()=>goView('med');
-const QUICK={pal:[['galilee','Галилея'],['jud','Иудея'],['pal','Вся Палестина']],med:[['greece','Македония и Ахаия'],['asia','Малая Азия'],['med','Всё Средиземноморье']]};
-function renderQuick(v){const q=$('#quick');q.innerHTML='';(QUICK[v]||[]).forEach(([b,t])=>{const btn=document.createElement('button');btn.textContent=t;btn.onclick=()=>{animateTo(fitBox(BOXES[b],b==='galilee'||b==='jud'?1.15:1));setView(b==='pal'||b==='galilee'||b==='jud'?'pal':'med')};q.appendChild(btn)})}
+const QUICK={pal:[['galilee','Галилея'],['jud','Иудея'],['pal','Вся Палестина']],med:[['greece','Македония и Ахаия'],['asia','Малая Азия'],['med','Всё Средиземноморье']],
+  ot:[['canaan','Ханаан'],['egypt','Египет'],['meso','Месопотамия'],['east','Ближний Восток']]};
+function renderQuick(v){if(ep!=='nt')v='ot';const q=$('#quick');q.innerHTML='';(QUICK[v]||[]).forEach(([b,t])=>{const btn=document.createElement('button');btn.textContent=t;btn.onclick=()=>{animateTo(fitBox(BOXES[b],b==='galilee'||b==='jud'?1.15:1));setView(b==='pal'||b==='galilee'||b==='jud'?'pal':'med')};q.appendChild(btn)})}
 
 /* ---------- theme / fullscreen ---------- */
 $('#theme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'};
@@ -290,6 +293,8 @@ $('#fs').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen?.()
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'Выйти из полноэкранного':'Во весь экран'});
 
 /* ---------- static labels ---------- */
+// общая подпись провинции (Иудея) не дублирует подпись области того же имени на виде Палестины
+const PALREG=new Set(Object.values(PL).filter(p=>p.t==='r'&&p.z==='pal').map(p=>p.n));
 const labelsG=$('#labels');const REGEL={},PHYSEL={},SEAEL=[];
 for(const id in PL){const p=PL[id];if(p.t!=='r'&&p.t!=='p')continue;const[x,y]=XY[id];
   const e=el('text',{class:p.t==='r'?'region':'phys'+(p.land?' land-l':''),x,y},labelsG);e.textContent=p.t==='r'?p.n.toUpperCase():p.n;
@@ -300,11 +305,11 @@ SEAS.forEach(([id,t,z],i)=>{const[x,y]=XY[id];XY['sea'+i]=[x,y];const e=el('text
 /* ---------- routes ---------- */
 function smooth(pts){let d=`M${pts[0][0]},${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2,t=.18;
   d+=` C${(p1[0]+(p2[0]-p0[0])*t).toFixed(2)},${(p1[1]+(p2[1]-p0[1])*t).toFixed(2)} ${(p2[0]-(p3[0]-p1[0])*t).toFixed(2)},${(p2[1]-(p3[1]-p1[1])*t).toFixed(2)} ${p2[0]},${p2[1]}`}return d}
-const routesG=$('#routes');const RON=store.get('atlas-routes',{j1:false,j2:false,j3:false,j4:false});
+const routesG=$('#routes');const RON=Object.assign({j1:false,j2:false,j3:false,j4:false,a1:true,a2:false,a3:false,a4:false},store.get('atlas-routes',{}));
 for(const id in J){J[id].p=el('path',{class:'route '+id,d:smooth(J[id].pts.map(p=>XY[p])),stroke:`var(--${id})`},routesG)}
-function renderLegend(){const lg=$('#legend');lg.innerHTML='';for(const id in J){const b=document.createElement('button');b.setAttribute('aria-pressed',String(!!RON[id]));
-  b.innerHTML=`<i class="${id==='j4'?'d':''}" style="--c:var(--${id})"></i>${J[id].name}`;b.onclick=()=>{RON[id]=!RON[id];store.set('atlas-routes',RON);renderLegend();drawRoutes()};lg.appendChild(b)}}
-function drawRoutes(){for(const id in J)J[id].p.style.display=RON[id]?'':'none';restyle()}
+function renderLegend(){const lg=$('#legend');lg.innerHTML='';const ids=Object.keys(J).filter(id=>J[id].ep===ep);$('#routes-box').hidden=!ids.length;$('#routes-h').textContent=EPOCHS[ep].routes||'Маршруты';for(const id of ids){const b=document.createElement('button');b.setAttribute('aria-pressed',String(!!RON[id]));
+  b.innerHTML=`<i class="${id==='j4'||id==='a4'?'d':''}" style="--c:var(--${id})"></i>${J[id].name}`;b.onclick=()=>{RON[id]=!RON[id];store.set('atlas-routes',RON);renderLegend();drawRoutes()};lg.appendChild(b)}}
+function drawRoutes(){for(const id in J)J[id].p.style.display=RON[id]&&J[id].ep===ep?'':'none';restyle()}
 /* territories and Christ's routes */
 $('#landc').setAttribute('d',LAND);
 const terrG=$('#terr');for(const k of ['pilate','antipas','philip','decap'])el('path',{class:'terr '+k,d:TERR[k]},terrG);
@@ -329,10 +334,17 @@ for(const id in PL){const p=PL[id];if(p.t)continue;const[x,y]=XY[id];const g=el(
   hit.addEventListener('focus',()=>{hoverId=id;restyle()});hit.addEventListener('blur',()=>{if(hoverId===id){hoverId=null;restyle()}});
   hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(id,true)}});
   CEL[id]={g,dot,hit,lbl,x,y}}
-const routeCities=new Set();for(const id in J)J[id].pts.forEach(p=>{if(PL[p])routeCities.add(p)});
+const RCE={};for(const id in J)J[id].pts.forEach(p=>{if(PL[p])(RCE[p]=RCE[p]||new Set()).add(J[id].ep)});
+const routeCities={has:id=>!!RCE[id]&&RCE[id].has(ep)};
 
 /* ---------- state ---------- */
 let book=null,idx=-1,sel=null;
+/* ---------- epochs: Новый Завет, время патриархов… ---------- */
+// у каждой книги своя эпоха; места и подписи областей видны в своих эпохах (PE), физическая карта — во всех
+let ep='nt';
+function inEp(id){const e=PE[id];return !e||e.includes('*')||e.includes(ep)}
+function setEp(e){if(!EPOCHS[e]||e===ep)return;ep=e;$('#ep-name').textContent=EPOCHS[ep].name;$('#nt-pal').hidden=ep!=='nt';
+  renderLegend();drawRoutes();setView(null);renderQuick(null)}
 const MENT={};BOOKS.forEach(b=>b.items.forEach((it,i)=>{(MENT[it[0]]=MENT[it[0]]||[]).push({b,i,it})}));
 function activeSet(){const s={};if(book)book.items.forEach(it=>{const r=it[3]==='fr'?'fr':'on';if(!s[it[0]]||r==='on')s[it[0]]=r});return s}
 
@@ -343,14 +355,15 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const
 const SIDES=['r','l','t','b','tr','br','tl','bl'];
 function restyle(){const pk=pxk(),k=pk*LS,z=zf(),act=activeSet();const pal=z<0.3;
   const placed=[];const hits=b=>{for(const p of placed)if(b[0]<p[2]&&b[2]>p[0]&&b[1]<p[3]&&b[3]>p[1])return true;return false};
-  const showRoutes=Object.values(RON).some(Boolean);
-  const terrOn=PON.terr&&z<0.5;$('#terr').style.display=terrOn?'':'none';$('#croutes').style.display=z<0.5?'':'none';
+  const showRoutes=Object.keys(RON).some(id=>RON[id]&&J[id]&&J[id].ep===ep);const NT=ep==='nt';
+  const terrOn=NT&&PON.terr&&z<0.5;$('#terr').style.display=terrOn?'':'none';$('#croutes').style.display=NT&&z<0.5?'':'none';
   const labels=[]; // {pr, kind, ...}
   // cities: visibility, dots (obstacles), label wishes
   for(const id in CEL){const c=CEL[id],p=PL[id];const st=act[id];const isSel=sel===id,hov=hoverId===id;const inPal=p.z==='pal';
     let vis=!!st||isSel||hov||(inPal?(pal||p.k===1):true);
     if(!st&&!isSel&&!inPal&&book&&!showRoutes&&z<0.3)vis=false;
     if(showRoutes&&routeCities.has(id))vis=true;
+    if(!st&&!isSel&&!hov&&!inEp(id)&&!(showRoutes&&routeCities.has(id)))vis=false;
     c.g.style.display=vis?'':'none';if(!vis)continue;
     c.g.classList.toggle('on',st==='on');c.g.classList.toggle('from',st==='fr');c.g.classList.toggle('sel',isSel);
     const quiet=!st&&!isSel;c.g.classList.toggle('faint',quiet&&!!book&&!hov);
@@ -362,10 +375,10 @@ function restyle(){const pk=pxk(),k=pk*LS,z=zf(),act=activeSet();const pal=z<0.3
     labels.push({kind:'c',id,c,p,big,pr:hov?300:isSel?200:st?100+(st==='on'?5:0)+(p.k===1?20:p.k===2?10:0):p.k===1?60:p.k===2?50:40})}
   // regions / physical features / seas: background labels, placed among themselves
   const bg=[];
-  for(const id in REGEL){const e=REGEL[id],p=PL[id];const on=!!act[id]||sel===id;const vis=on||(p.z==='pal'?pal:z>0.14);
+  for(const id in REGEL){const e=REGEL[id],p=PL[id];const on=!!act[id]||sel===id;const vis=on||(inEp(id)&&(p.z==='pal'?pal:z>0.14&&!(pal&&PALREG.has(p.n))));
     if(!vis){e.style.display='none';continue}e.classList.toggle('on',on);e.classList.toggle('place',!!MENT[id]);
     bg.push({id,e,on,f:(p.z==='pal'?12:11.5)*k*(on?1.25:1),pr:on?(sel===id?190:110):35})}
-  for(const id in PHYSEL){const e=PHYSEL[id],p=PL[id];const on=!!act[id]||sel===id;if(!(pal||on)){e.style.display='none';continue}
+  for(const id in PHYSEL){const e=PHYSEL[id],p=PL[id];const on=!!act[id]||sel===id;if(!((pal&&inEp(id))||on)){e.style.display='none';continue}
     e.classList.toggle('on',on);e.classList.toggle('place',!!MENT[id]);bg.push({id,e,on,f:13*k*(on?1.15:1),pr:on?105:45})}
   SEAEL.forEach(([e,zz],i)=>{const vis=zz==='pal'?pal:z>0.18;if(!vis){e.style.display='none';return}bg.push({id:'sea'+i,e,on:false,f:13*k,pr:30})});
   bg.sort((x,y)=>y.pr-x.pr);
@@ -415,7 +428,7 @@ const bookSel=$('#book');
 bookSel.onchange=()=>setBook(bookSel.value||null);
 function bboxOf(ids){const pts=ids.map(id=>XY[id]);const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const w=Math.max(x1-x0,6),h=Math.max(y1-y0,6);return[(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h]}
-function setBook(id,fly=true){book=BOOKS.find(b=>b.id===id)||null;idx=-1;if(fly){sel=null;renderCard()}bookSel.value=book?book.id:'';$('#fx').innerHTML='';
+function setBook(id,fly=true){book=BOOKS.find(b=>b.id===id)||null;idx=-1;if(book)setEp(book.e);if(fly){sel=null;renderCard()}bookSel.value=book?book.id:'';$('#fx').innerHTML='';
   if(book&&book.routes){/* Acts: suggest all journeys */}
   renderBook();
   if(book&&fly){let ids=[...new Set(book.items.map(i=>i[0]))];const pals=ids.filter(i=>PL[i].z==='pal');if(book.view==='pal'&&pals.length>=2)ids=pals;const allPal=ids.every(i=>PL[i].z==='pal');
@@ -437,14 +450,14 @@ function goItem(i){if(!book)return;idx=Math.max(0,Math.min(book.items.length-1,i
 function focusPlace(pid){const p=PL[pid];const[x,y]=XY[pid];let w;
   if(p.t==='r')w=p.z==='pal'?70:340;else if(p.t==='p')w=60;else w=p.z==='pal'?(['jerusalem','bethany','bethlehem','emmaus','ephraim','jericho'].includes(pid)?42:62):230;
   const A=asp();animateTo(clampVb([x-w/2,y-w*A/2,w]));setView(p.z==='pal'?'pal':'med');renderQuick(p.z==='pal'?'pal':'med')}
-function pick(pid,fromMap){sel=pid;const fx=$('#fx');fx.innerHTML='';
+function pick(pid,fromMap){if(!book&&!inEp(pid))setEp(PE[pid][0]);sel=pid;const fx=$('#fx');fx.innerHTML='';
   if(!PL[pid].t){const[x,y]=XY[pid];el('circle',{class:'pulse',cx:x,cy:y,r:14*pxk()},fx)}
   if(fromMap&&book){const i=book.items.findIndex(it=>it[0]===pid);if(i>=0){idx=i;document.querySelectorAll('ol.items button').forEach(b=>b.setAttribute('aria-current',String(+b.dataset.i===idx)))}}
   renderCard();restyle()}
 function renderCard(){const c=$('#card');if(!sel){c.innerHTML=`<h2>Справка</h2><p class="none">Нажмите на место на карте или в списке.</p>`;return}
   const p=PL[sel],m=MENT[sel]||[];
   c.innerHTML=`<h2>Справка</h2><p class="nm">${esc(p.n)}</p>${p.m?`<p class="mod">${esc(p.m)}</p>`:'<p class="mod"></p>'}
-   ${m.length?`<ul>${m.map(x=>`<li><button data-b="${x.b.id}" data-i="${x.i}"><b>${esc(x.it[1])}</b> — ${esc(x.it[2])} <span class="small" style="color:var(--soft)">(${esc(x.b.n)})</span></button></li>`).join('')}</ul>`:`<p class="none">В книгах этого атласа место не отмечено${routeCities.has(sel)?'; оно есть на маршрутах Павла':''}.</p>`}`;
+   ${m.length?`<ul>${m.map(x=>`<li><button data-b="${x.b.id}" data-i="${x.i}"><b>${esc(x.it[1])}</b> — ${esc(x.it[2])} <span class="small" style="color:var(--soft)">(${esc(x.b.n)})</span></button></li>`).join('')}</ul>`:`<p class="none">В книгах этого атласа место не отмечено${routeCities.has(sel)?'; оно есть на маршрутах':''}.</p>`}`;
   c.querySelectorAll('li button').forEach(b=>b.onclick=()=>{if(!book||book.id!==b.dataset.b)setBook(b.dataset.b,false);goItem(+b.dataset.i)})}
 
 /* ---------- search ---------- */

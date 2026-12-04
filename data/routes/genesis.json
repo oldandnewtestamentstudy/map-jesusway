@@ -1,0 +1,20 @@
+{
+  "epoch": "patriarchs",
+  "journeys": {
+    "a1": {"name": "Аврам: из Ура через Харран в Ханаан (Быт 11:31–13:18)",
+      "stops": ["ur", "w_eu1", "w_eu2", "w_eu3", "w_eu4", "w_eu5", "haran", "w_aleppo", "w_hamath", "w_damascus", "w_galilee", "shechem", "bethel", "hebron"]},
+    "a2": {"name": "Иаков: в Харран и обратно (Быт 28–35)",
+      "stops": ["beersheba", "bethel", "w_galilee", "w_damascus", "w_hamath", "w_aleppo", "haran", "w_aleppo", "w_hamath", "w_bashan", "w_gilead", "penuel", "shechem", "bethel", "bethlehem", "hebron"]},
+    "a3": {"name": "Иосиф: из Хеврона через Дофан в Египет (Быт 37)",
+      "stops": ["hebron", "shechem", "dothan", "w_sharon", "w_gaza", "w_sinai", "w_pelusium", "w_egypt"]},
+    "a4": {"name": "Израиль переселяется в Египет (Быт 46)",
+      "stops": ["hebron", "beersheba", "w_shur1", "w_shur2", "w_goshen"]}
+  },
+  "waypoints": {
+    "w_eu1": [45.0, 31.75], "w_eu2": [43.85, 33.3], "w_eu3": [42.1, 34.45], "w_eu4": [40.5, 35.05], "w_eu5": [38.9, 35.95],
+    "w_aleppo": [37.2, 36.15], "w_hamath": [36.75, 35.15], "w_damascus": [36.2, 33.65], "w_galilee": [35.6, 32.95],
+    "w_bashan": [36.3, 32.85], "w_gilead": [35.85, 32.45],
+    "w_sharon": [34.85, 32.2], "w_gaza": [34.45, 31.5], "w_sinai": [33.3, 31.1], "w_pelusium": [32.4, 30.95], "w_egypt": [31.55, 30.55],
+    "w_shur1": [34.15, 30.95], "w_shur2": [33.0, 30.75], "w_goshen": [32.05, 30.6]
+  }
+}
