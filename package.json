@@ -1,0 +1,20 @@
+{
+  "name": "map-jesusway",
+  "private": true,
+  "type": "module",
+  "description": "Интерактивные библейские карты — map.jesusway.school",
+  "scripts": {
+    "build": "node build/build.mjs",
+    "geo": "node geo/make-geo.mjs"
+  },
+  "dependencies": {
+    "d3-geo": "3.1.1"
+  },
+  "devDependencies": {
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

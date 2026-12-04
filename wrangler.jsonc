@@ -1,0 +1,16 @@
+// Cloudflare Worker для map.jesusway.school: только статические файлы из site/.
+// Workers Builds: команда сборки «npm run build», команда выкладки «npx wrangler deploy».
+// Push в main = выкладка на живой сайт.
+{
+  "name": "map-jesusway",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "routes": [
+    { "pattern": "map.jesusway.school", "custom_domain": true }
+  ],
+  "workers_dev": true
+}

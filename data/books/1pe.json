@@ -1,0 +1,14 @@
+{
+  "id": "1pe",
+  "group": "Общие послания",
+  "name": "1 Петра",
+  "view": "med",
+  "items": [
+    {"place": "g_pontus", "ref": "1 Пет 1:1", "text": "«Пришельцам, рассеянным в Понте…»", "role": "to"},
+    {"place": "g_galatia", "ref": "1 Пет 1:1", "text": "…Галатии…", "role": "to"},
+    {"place": "g_cappadocia", "ref": "1 Пет 1:1", "text": "…Каппадокии…", "role": "to"},
+    {"place": "g_asia", "ref": "1 Пет 1:1", "text": "…Асии…", "role": "to"},
+    {"place": "g_bithynia", "ref": "1 Пет 1:1", "text": "…и Вифинии", "role": "to"},
+    {"place": "rome", "ref": "1 Пет 5:13", "text": "«Церковь в Вавилоне» — вероятно, Рим; ок. 64–65", "role": "fr"}
+  ]
+}

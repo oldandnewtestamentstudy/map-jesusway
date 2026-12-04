@@ -1,0 +1,194 @@
+// Сборка сайта map.jesusway.school:  npm run build
+//  1. читает data/ и проверяет данные (ошибки — по-русски, с именем файла);
+//  2. проецирует координаты [долгота, широта] в координаты карты;
+//  3. вставляет данные в src/atlas.html и пишет готовый сайт в site/.
+// Подложка (суша, реки, озёра) берётся готовой из geo/base.json — см. geo/make-geo.mjs.
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { makeProjection, boxOf } from './projection.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const errors = [];
+const err = (file, msg) => errors.push(`  ${file}: ${msg}`);
+
+function readJson(file) {
+  try { return JSON.parse(rd(file)); }
+  catch (e) { err(file, `не читается как JSON — ${e.message}`); return null; }
+}
+
+// ---------- чтение
+const views = readJson('data/views.json');
+const places = readJson('data/places.json');
+const order = readJson('data/books/index.json');
+const paul = readJson('data/routes/paul.json');
+const christ = readJson('data/routes/christ.json');
+const terr = readJson('data/regions/palestine-30.json');
+const base = readJson('geo/base.json');
+const atlasSrc = rd('src/atlas.html');
+if (errors.length) fail();
+
+// ---------- проверка
+const P = views.projection;
+const [L0, L1] = P.frame.lon, [A0, A1] = P.frame.lat;
+const isPt = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && isFinite(n));
+const inFrame = ([lo, la]) => lo >= L0 && lo <= L1 && la >= A0 && la <= A1;
+const checkPt = (file, where, v) => {
+  if (!isPt(v)) err(file, `${where}: координаты должны быть [долгота, широта], сейчас ${JSON.stringify(v)}`);
+  else if (!inFrame(v)) err(file, `${where}: точка ${JSON.stringify(v)} за рамкой карты (долгота ${L0}…${L1}, широта ${A0}…${A1}); не перепутаны ли долгота и широта?`);
+};
+const unknownKeys = (file, where, obj, allowed) => {
+  for (const k of Object.keys(obj)) if (!allowed.includes(k)) err(file, `${where}: неизвестное поле «${k}» (допустимы: ${allowed.join(', ')})`);
+};
+const str = v => typeof v === 'string' && v.trim() !== '';
+
+const SIDE = { right: 'r', left: 'l', top: 't', bottom: 'b', 'top-right': 'tr', 'bottom-right': 'br', 'top-left': 'tl', 'bottom-left': 'bl' };
+const TYPES = { region: 'r', feature: 'p', sea: 'sea' };
+const F = 'data/places.json';
+for (const [id, p] of Object.entries(places)) {
+  const w = `место «${id}»`;
+  if (!/^[a-z0-9_]+$/.test(id)) err(F, `${w}: в имени-ключе только латинские строчные буквы, цифры и «_»`);
+  unknownKeys(F, w, p, ['name', 'lonlat', 'type', 'view', 'label', 'key', 'on_land', 'note']);
+  if (!str(p.name)) err(F, `${w}: нет названия (name)`);
+  checkPt(F, w, p.lonlat);
+  if (p.type !== undefined && !TYPES[p.type]) err(F, `${w}: type может быть ${Object.keys(TYPES).join(', ')} или отсутствовать (город)`);
+  if (p.view !== undefined && !['pal', 'med'].includes(p.view)) err(F, `${w}: view может быть pal или med`);
+  const pb = views.boxes.pal;
+  if (p.view === 'pal' && p.type !== 'sea' && isPt(p.lonlat) &&
+      !(p.lonlat[0] >= pb.lon[0] - 1 && p.lonlat[0] <= pb.lon[1] + 1 && p.lonlat[1] >= pb.lat[0] - 1 && p.lonlat[1] <= pb.lat[1] + 1))
+    err(F, `${w}: помечено view: pal, но точка ${JSON.stringify(p.lonlat)} далеко от Палестины; не перепутаны ли долгота и широта?`);
+  if (p.type === 'sea' && !p.view) err(F, `${w}: у моря нужно view — pal (подпись на виде Палестины) или med (на виде Средиземноморья)`);
+  if (p.type !== 'sea' && p.view === 'med') err(F, `${w}: view: med бывает только у морей; у мест вне Палестины view просто не пишется`);
+  if (p.label !== undefined && !SIDE[p.label]) err(F, `${w}: label может быть ${Object.keys(SIDE).join(', ')}`);
+  if (p.key !== undefined && ![1, 2].includes(p.key)) err(F, `${w}: key может быть 1 (главная подпись) или 2 (важная)`);
+  if (p.on_land !== undefined && (p.on_land !== true || p.type !== 'feature')) err(F, `${w}: on_land: true бывает только у type: feature`);
+  if (p.note !== undefined && !str(p.note)) err(F, `${w}: note должно быть текстом`);
+}
+
+// книги
+const BF = 'data/books/index.json';
+const bookFiles = fs.readdirSync(path.join(ROOT, 'data/books')).filter(f => f.endsWith('.json') && f !== 'index.json').map(f => f.slice(0, -5));
+if (!Array.isArray(order)) err(BF, 'должен быть список имён книг по порядку: ["mt", "mk", …]');
+else {
+  const seen = new Set();
+  for (const id of order) { if (seen.has(id)) err(BF, `книга «${id}» указана дважды`); seen.add(id); if (!bookFiles.includes(id)) err(BF, `нет файла data/books/${id}.json`); }
+  for (const f of bookFiles) if (!seen.has(f)) err(BF, `файл data/books/${f}.json есть, но книги «${f}» нет в списке — добавьте её на нужное место`);
+}
+const books = (Array.isArray(order) ? order : []).filter(id => bookFiles.includes(id)).map(id => {
+  const file = `data/books/${id}.json`, b = readJson(file);
+  if (!b) return null;
+  unknownKeys(file, 'книга', b, ['id', 'group', 'name', 'view', 'routes', 'items']);
+  if (b.id !== id) err(file, `id внутри файла («${b.id}») должен совпадать с именем файла («${id}»)`);
+  if (!str(b.group)) err(file, 'нет раздела (group), например «Евангелия»');
+  if (!str(b.name)) err(file, 'нет названия книги (name)');
+  if (!['pal', 'med'].includes(b.view)) err(file, 'view должно быть pal или med');
+  if (b.routes !== undefined && b.routes !== true) err(file, 'routes может быть только true');
+  if (!Array.isArray(b.items) || !b.items.length) err(file, 'нет списка мест (items)');
+  (b.items || []).forEach((it, i) => {
+    const w = `место №${i + 1}`;
+    unknownKeys(file, w, it, ['place', 'ref', 'text', 'role']);
+    if (!places[it.place]) err(file, `${w}: места «${it.place}» нет в data/places.json`);
+    else if (places[it.place].type === 'sea') err(file, `${w}: «${it.place}» — подпись моря, её нельзя отмечать в книге`);
+    if (!str(it.ref)) err(file, `${w}: нет ссылки на стих (ref)`);
+    if (!str(it.text)) err(file, `${w}: нет пояснения (text)`);
+    if (it.role !== undefined && !['to', 'fr'].includes(it.role)) err(file, `${w}: role может быть to (кому) или fr (откуда)`);
+  });
+  return b;
+}).filter(Boolean);
+
+// маршруты Павла
+const PF = 'data/routes/paul.json';
+const wps = paul.waypoints || {};
+for (const [id, v] of Object.entries(wps)) {
+  if (places[id]) err(PF, `точка-поворот «${id}» совпадает по имени с местом из places.json`);
+  checkPt(PF, `точка «${id}»`, v);
+}
+for (const [id, j] of Object.entries(paul.journeys || {})) {
+  const w = `маршрут «${id}»`;
+  unknownKeys(PF, w, j, ['name', 'stops']);
+  if (!str(j.name)) err(PF, `${w}: нет названия`);
+  if (!Array.isArray(j.stops) || j.stops.length < 2) err(PF, `${w}: нужно хотя бы две остановки`);
+  for (const s of j.stops || []) if (!wps[s] && (!places[s] || places[s].type)) err(PF, `${w}: остановки «${s}» нет ни среди городов places.json, ни в waypoints`);
+  if (!new RegExp(`--${id}:`).test(atlasSrc)) err(PF, `${w}: для него нет цвета --${id} в src/atlas.html (это правка программы)`);
+}
+
+// пути Христа и области
+const CF = 'data/routes/christ.json', TF = 'data/regions/palestine-30.json';
+for (const k of ['cr_sam', 'cr_per']) if (!christ[k]) err(CF, `нет пути «${k}» — его ждёт программа`);
+for (const [k, pts] of Object.entries(christ)) (Array.isArray(pts) ? pts : []).forEach((v, i) => checkPt(CF, `путь «${k}», точка ${i + 1}`, v));
+for (const k of ['pilate', 'antipas', 'philip', 'decap']) if (!terr.areas?.[k]) err(TF, `нет области «${k}» — её ждёт программа`);
+for (const [k, polys] of Object.entries(terr.areas || {})) polys.forEach((poly, i) => poly.forEach((v, n) => checkPt(TF, `область «${k}», контур ${i + 1}, точка ${n + 1}`, v)));
+(terr.inner || []).forEach((line, i) => line.forEach((v, n) => checkPt(TF, `граница ${i + 1}, точка ${n + 1}`, v)));
+
+// подложка
+if (JSON.stringify(base.projection) !== JSON.stringify(P))
+  err('geo/base.json', 'подложка собрана для другой проекции или рамки, чем в data/views.json — запустите npm run geo');
+
+if (errors.length) fail();
+
+// ---------- проекция и данные для программы
+const proj = makeProjection(P);
+const xy = v => { const [x, y] = proj(v); return [+x.toFixed(2), +y.toFixed(2)]; };
+const XY = {};
+for (const [id, p] of Object.entries(places)) XY[id] = xy(p.lonlat);
+for (const [id, v] of Object.entries(wps)) XY[id] = xy(v);
+
+const BOXES = {};
+for (const [k, b] of Object.entries(views.boxes)) BOXES[k] = b === 'all' ? [0, 0, P.width, P.height] : boxOf(proj, b);
+
+const pp = pts => pts.map(xy);
+const TERR = {};
+for (const [k, polys] of Object.entries(terr.areas)) TERR[k] = polys.map(poly => 'M' + pp(poly).map(p => p.join(',')).join('L') + 'Z').join('');
+const INNER = (terr.inner || []).map(l => 'M' + pp(l).map(p => p.join(',')).join('L')).join('');
+const CROUTES = {};
+for (const [k, pts] of Object.entries(christ)) CROUTES[k] = pp(pts);
+
+// краткая запись для программы (как в первой версии атласа)
+const PL = {}, SEAS = [];
+for (const [id, p] of Object.entries(places)) {
+  if (p.type === 'sea') { SEAS.push([id, p.name, p.view]); continue; }
+  const o = { n: p.name };
+  if (p.type) o.t = TYPES[p.type];
+  if (p.view) o.z = p.view;
+  if (p.label) o.a = SIDE[p.label];
+  if (p.key) o.k = p.key;
+  if (p.on_land) o.land = 1;
+  if (p.note) o.m = p.note;
+  PL[id] = o;
+}
+const BOOKS = books.map(b => {
+  const o = { id: b.id, g: b.group, n: b.name, view: b.view };
+  if (b.routes) o.routes = 1;
+  o.items = b.items.map(it => it.role ? [it.place, it.ref, it.text, it.role] : [it.place, it.ref, it.text]);
+  return o;
+});
+const J = {};
+for (const [id, j] of Object.entries(paul.journeys)) J[id] = { name: j.name, pts: j.stops };
+
+const consts = { LAND: base.LAND, LAKES: base.LAKES, RIVERS: base.RIVERS, GRAT: base.GRAT, XY, BOXES, TERR, INNER, CROUTES, PL, SEAS, BOOKS, J };
+const DATA = Object.entries(consts).map(([k, v]) => `const ${k}=${JSON.stringify(v)};`).join('\n');
+
+if (atlasSrc.split('/*DATA*/').length !== 2) { err('src/atlas.html', 'метка /*DATA*/ должна встречаться ровно один раз'); fail(); }
+const atlas = atlasSrc.replace('/*DATA*/', () => DATA);
+
+// ---------- сайт
+const SITE = path.join(ROOT, 'site');
+fs.rmSync(SITE, { recursive: true, force: true });
+const put = (f, s) => { const p = path.join(SITE, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
+const games = rd('src/legacy/paul-games.html');
+
+put('index.html', atlas);
+put('games/index.html', games);
+put('download/bibleyskiy-atlas.html', atlas);
+put('download/igry-puteshestviya-pavla.html', games);
+put('download/index.html', rd('src/download.html'));
+
+const kb = f => Math.round(fs.statSync(path.join(SITE, f)).size / 1024) + ' КБ';
+console.log(`Готово: мест ${Object.keys(PL).length}, морей ${SEAS.length}, книг ${BOOKS.length}, ` +
+  `упоминаний ${BOOKS.reduce((s, b) => s + b.items.length, 0)}, маршрутов ${Object.keys(J).length}. Атлас — ${kb('index.html')}.`);
+
+function fail() {
+  console.error(`\nСборка остановлена: ошибок в данных — ${errors.length}\n` + errors.join('\n') + '\n');
+  process.exit(1);
+}

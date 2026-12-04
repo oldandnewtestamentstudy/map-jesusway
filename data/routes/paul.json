@@ -1,0 +1,58 @@
+{
+  "journeys": {
+    "j1": {
+      "name": "1-е путешествие",
+      "stops": [
+        "antioch", "seleucia", "salamis", "paphos", "perga", "pantioch", "iconium", "lystra", "derbe", "lystra",
+        "iconium", "pantioch", "perga", "attalia", "seleucia", "antioch"
+      ]
+    },
+    "j2": {
+      "name": "2-е путешествие",
+      "stops": [
+        "antioch", "w_cilicia", "tarsus", "derbe", "lystra", "iconium", "pantioch", "troas", "samothrace", "neapolis",
+        "philippi", "amphipolis", "apollonia", "thessalonica", "berea", "w_aeg1", "w_aeg2", "w_aeg3", "w_aeg4",
+        "w_sounion", "w_piraeus", "athens", "corinth", "cenchreae", "w_saronic", "w_sounion", "w_cyc", "ephesus",
+        "w_sam", "w_patmosto", "w_cnid", "rhodes", "w_rhodes2", "w_caes", "caesarea", "jerusalem", "antioch"
+      ]
+    },
+    "j3": {
+      "name": "3-е путешествие",
+      "stops": [
+        "antioch", "w_cilicia", "tarsus", "derbe", "lystra", "iconium", "pantioch", "ephesus", "troas", "neapolis",
+        "philippi", "thessalonica", "berea", "corinth", "berea", "thessalonica", "philippi", "neapolis", "troas",
+        "assos", "mitylene", "chios", "samos", "miletus", "cos", "rhodes", "patara", "w_cyprusS", "tyre", "ptolemais",
+        "caesarea", "jerusalem"
+      ]
+    },
+    "j4": {
+      "name": "Путь в Рим",
+      "stops": [
+        "caesarea", "sidon", "w_cypE", "w_cyprusN", "myra", "cnidus", "salmone", "w_creteS", "fairhavens", "w_sea1",
+        "malta", "syracuse", "rhegium", "w_tyrr", "puteoli", "rome"
+      ]
+    }
+  },
+  "waypoints": {
+    "w_cilicia": [35.2, 36.6],
+    "w_aeg1": [22.75, 40.3],
+    "w_aeg2": [23.55, 39.6],
+    "w_aeg3": [24.35, 39.05],
+    "w_aeg4": [24.75, 38.2],
+    "w_sounion": [24.15, 37.55],
+    "w_piraeus": [23.63, 37.92],
+    "w_saronic": [23.4, 37.75],
+    "w_cyc": [25.2, 37.6],
+    "w_sam": [27, 37.62],
+    "w_patmosto": [26.8, 37],
+    "w_cnid": [27.4, 36.3],
+    "w_rhodes2": [30.5, 35.2],
+    "w_caes": [34.3, 32.8],
+    "w_cyprusS": [32.6, 34.3],
+    "w_cypE": [35.05, 35.95],
+    "w_cyprusN": [33.4, 36],
+    "w_creteS": [25.8, 34.85],
+    "w_sea1": [20, 35.2],
+    "w_tyrr": [15.5, 39.4]
+  }
+}

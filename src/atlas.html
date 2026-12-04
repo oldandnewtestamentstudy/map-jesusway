@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Библейский атлас</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Rubik:wght@400;500;600&display=swap">
+<style>
+/* Layout: большая карта-лист на всю высоту экрана слева, справа узкая колонка «книга → места → справка» */
+:root{
+  --paper:#F5EFE3; --panel:#FBF8F1; --ink:#15213B; --soft:#575C69; --line:#D8CDB6; --chip:#EFE7D6;
+  --sea:#D3DFE2; --land:#F3EBDA; --coast:#8E8370; --grat:#C2D0D3; --water:#B9CED4; --river:#6E9BAA;
+  --region:#9C8F76; --seaTxt:#6F8D97; --dim:#B9AE98;
+  --act:#8E1F30; --actFill:#F6D7A0; --sel:#D4A83A; --from:#2B5C8A;
+  --j1:#9B2335; --j2:#B07A10; --j3:#1C7A8A; --j4:#2B3A67;
+  --t1:rgba(196,92,64,.13); --t2:rgba(70,140,70,.15); --t3:rgba(100,90,175,.13); --t4:rgba(200,150,40,.17);
+  --b1:#B5654E; --b2:#4E8A4E; --b3:#7068B0; --b4:#B08A2A; --cr1:#A3361E; --cr2:#1F5FA8;
+  --f-disp:'Oswald','Arial Narrow',Arial,sans-serif; --f-map:'Lora',Georgia,serif; --f-ui:'Rubik',Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0E1524; --panel:#141D30; --ink:#ECE6D9; --soft:#A9B0C0; --line:#2A3550; --chip:#1C2740;
+  --sea:#0F1B2E; --land:#233049; --coast:#56688A; --grat:#1A283F; --water:#1B3350; --river:#4C7FA6;
+  --region:#8392AE; --seaTxt:#557294; --dim:#4C5B78;
+  --act:#F08A9A; --actFill:#6B2F3A; --sel:#E6B94C; --from:#7FB2E5;
+  --j1:#E46C7E; --j2:#E6B94C; --j3:#4FC3D6; --j4:#C9D2E3;
+  --t1:rgba(235,120,90,.16); --t2:rgba(110,190,110,.15); --t3:rgba(150,140,235,.16); --t4:rgba(235,185,70,.15);
+  --b1:#D88A72; --b2:#7FC47F; --b3:#A59EEA; --b4:#D9B45A; --cr1:#FF8A6B; --cr2:#79B4FF;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0E1524; --panel:#141D30; --ink:#ECE6D9; --soft:#A9B0C0; --line:#2A3550; --chip:#1C2740;
+  --sea:#0F1B2E; --land:#233049; --coast:#56688A; --grat:#1A283F; --water:#1B3350; --river:#4C7FA6;
+  --region:#8392AE; --seaTxt:#557294; --dim:#4C5B78;
+  --act:#F08A9A; --actFill:#6B2F3A; --sel:#E6B94C; --from:#7FB2E5;
+  --j1:#E46C7E; --j2:#E6B94C; --j3:#4FC3D6; --j4:#C9D2E3;
+  --t1:rgba(235,120,90,.16); --t2:rgba(110,190,110,.15); --t3:rgba(150,140,235,.16); --t4:rgba(235,185,70,.15);
+  --b1:#D88A72; --b2:#7FC47F; --b3:#A59EEA; --b4:#D9B45A; --cr1:#FF8A6B; --cr2:#79B4FF;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.45}
+.app{max-width:1600px;margin:0 auto;padding-block:16px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--paper)}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin-bottom:12px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--act);margin:0 0 2px}
+h1{font-family:var(--f-disp);font-weight:600;font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:.01em}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--soft);font:500 14px var(--f-ui);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.ib{font:500 14px var(--f-ui);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 13px;cursor:pointer;white-space:nowrap}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;align-items:start}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--sea);touch-action:none;height:clamp(420px,calc(100vh - 150px),940px)}
+@media (max-width:980px){.mapbox{height:min(72vh,640px)}}
+svg#map{display:block;width:100%;height:100%;cursor:grab;user-select:none;-webkit-user-select:none}
+svg#map.drag{cursor:grabbing}
+.sea{fill:var(--sea)} .land{fill:var(--land);stroke:var(--coast);stroke-width:.8;vector-effect:non-scaling-stroke}
+.grat{fill:none;stroke:var(--grat);stroke-width:.6;vector-effect:non-scaling-stroke}
+.lake{fill:var(--water);stroke:var(--river);stroke-width:.8;vector-effect:non-scaling-stroke}
+.river{fill:none;stroke:var(--river);stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.terr{stroke:none}
+.terr.pilate{fill:var(--t1)} .terr.antipas{fill:var(--t2)} .terr.philip{fill:var(--t3)} .terr.decap{fill:var(--t4)}
+.tb{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.tb.pilate{stroke:var(--b1)} .tb.antipas{stroke:var(--b2)} .tb.philip{stroke:var(--b3)} .tb.decap{stroke:var(--b4)}
+.tb.inner{stroke:var(--b1);stroke-dasharray:4 4;stroke-width:1.2}
+.croute{fill:none;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.croute.cr_sam{stroke:var(--cr1)} .croute.cr_per{stroke:var(--cr2);stroke-dasharray:9 6}
+.region.faint,.phys.faint{opacity:.3}
+.region{opacity:.85;fill:var(--region);font-family:var(--f-ui);font-weight:600;letter-spacing:.2em;text-anchor:middle;pointer-events:none}
+.region.place{pointer-events:auto;cursor:pointer}
+.region.on{fill:var(--act)}
+.phys{fill:var(--seaTxt);font-family:var(--f-map);font-style:italic;text-anchor:middle;pointer-events:none}
+.phys.place{pointer-events:auto;cursor:pointer}
+.phys.land-l{fill:var(--region)}
+.phys.on{fill:var(--act);font-weight:600}
+.ring{fill:none;stroke:var(--act);stroke-dasharray:5 5;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.route{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:3;opacity:.85}
+.route.j4{stroke-dasharray:7 6}
+.arrow{fill:none;stroke:var(--from);stroke-width:2.4;stroke-dasharray:8 6;vector-effect:non-scaling-stroke}
+.city .dot{fill:var(--panel);stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.city .hit{fill:transparent;cursor:pointer}
+.city .lbl{font-family:var(--f-map);font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-linejoin:round;pointer-events:none}
+.city.faint .dot{stroke:var(--dim)} .city.faint .lbl{fill:var(--soft);font-weight:500}
+.city.on .dot{fill:var(--actFill);stroke:var(--act);stroke-width:2.4}
+.city.on .lbl{fill:var(--act);font-weight:700}
+.city.from .dot{fill:var(--panel);stroke:var(--from);stroke-width:2.4}
+.city.from .lbl{fill:var(--from);font-weight:700}
+.city.sel .dot{fill:var(--sel);stroke:var(--ink)}
+.pulse{fill:none;stroke:var(--sel);stroke-width:3;vector-effect:non-scaling-stroke;animation:pulse 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center;pointer-events:none}
+@keyframes pulse{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(2.4)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.zoom{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:38px;height:38px;font:500 20px var(--f-ui);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;line-height:1}
+.zoom .sm{font-size:13px}
+.quick{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 70px)}
+.quick button{font:500 13px var(--f-ui);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer;opacity:.94}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (min-width:981px){aside{max-height:clamp(420px,calc(100vh - 150px),940px);overflow:auto;padding-right:2px}.app:fullscreen aside{max-height:calc(100vh - 110px)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.box h2{font-family:var(--f-disp);font-weight:500;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 8px}
+select,input[type=search]{width:100%;font:500 16px var(--f-ui);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.row{display:flex;gap:8px;align-items:center}
+.row select{flex:1;min-width:0}
+.results{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.results button{width:100%;text-align:left;font:500 15px var(--f-ui);border:0;background:transparent;color:var(--ink);padding:7px 8px;border-radius:6px;cursor:pointer}
+.results button:hover,.results button.hi{background:var(--chip)}
+.results small{color:var(--soft);font-weight:400}
+.bk-title{font-family:var(--f-map);font-size:22px;font-weight:600;line-height:1.2;margin:0}
+.bk-meta{font-size:14px;color:var(--soft);margin:4px 0 0}
+.bk-meta b{font-weight:600}
+.bk-meta .to{color:var(--act)} .bk-meta .fr{color:var(--from)}
+ol.items{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+ol.items button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;border:0;border-radius:6px;background:transparent;color:var(--ink);padding:8px;cursor:pointer;font:inherit}
+ol.items button:hover{background:var(--chip)}
+ol.items button[aria-current="true"]{background:var(--ink);color:var(--paper)}
+ol.items button[aria-current="true"] .ref,ol.items button[aria-current="true"] .tx{color:inherit;opacity:.85}
+ol.items .nm{font-family:var(--f-map);font-weight:600;font-size:17px}
+ol.items .ref{font-size:12.5px;color:var(--act);font-weight:600;align-self:center;white-space:nowrap}
+ol.items .tx{grid-column:1 / -1;font-size:13.5px;color:var(--soft);line-height:1.35}
+ol.items .tag{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-left:6px}
+ol.items .tag.to{color:var(--act)} ol.items .tag.fr{color:var(--from)}
+ol.items button[aria-current="true"] .tag{color:inherit}
+.hint{font-size:12.5px;color:var(--soft);margin:8px 0 0}
+.card .nm{font-family:var(--f-map);font-size:26px;font-weight:600;line-height:1.15;margin:0}
+.card .mod{font-size:13.5px;color:var(--soft);margin:2px 0 8px}
+.card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.card li button{border:0;background:transparent;color:var(--ink);text-align:left;padding:4px 0;cursor:pointer;font:inherit}
+.card li b{color:var(--act);font-weight:600}
+.card .none{color:var(--soft);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend button{display:flex;align-items:center;gap:7px;font:500 13px var(--f-ui);border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer}
+.legend button[aria-pressed="false"]{opacity:.45}
+.legend i{display:inline-block;width:18px;border-top:3px solid var(--c)}
+.legend i.d{border-top-style:dashed}
+.tg{display:flex;align-items:flex-start;gap:9px;padding:6px 0;cursor:pointer;font-size:14.5px;line-height:1.3}
+.tg input{margin:2px 0 0;width:17px;height:17px;accent-color:var(--ink);flex:none}
+.tg small{display:block;color:var(--soft);font-size:12.5px}
+.tg i{display:inline-block;width:22px;border-top:4px solid var(--c);margin:7px 0 0;flex:none}
+.tg i.d{border-top-style:dashed}
+.tleg{display:flex;flex-direction:column;gap:5px;margin:2px 0 8px 26px;font-size:13px;line-height:1.3}
+.tleg span{display:flex;gap:8px;align-items:flex-start}
+.tleg em{flex:none;width:14px;height:14px;border-radius:3px;background:var(--f);border:1.5px solid var(--c);margin-top:1px}
+.tleg b{font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--soft);margin-top:8px}
+.key span{display:flex;align-items:center;gap:5px}
+.key em{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--c);background:var(--f)}
+footer{margin-top:10px;font-size:12px;color:var(--soft)}
+.app:fullscreen{max-width:none;height:100vh;overflow:auto}
+.app:fullscreen .mapbox{height:calc(100vh - 110px)}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div>
+      <p class="eyebrow">Новый Завет</p>
+      <h1>Библейский атлас</h1>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Карта">
+        <button id="v-pal" aria-pressed="false">Палестина времён Христа</button>
+        <button id="v-med" aria-pressed="true">Мир апостола Павла</button>
+      </div>
+      <button class="ib" id="theme" aria-label="Переключить тему">Тема</button>
+      <button class="ib" id="fs">Во весь экран</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="mapbox" id="mapbox">
+      <svg id="map" role="img" aria-label="Карта Палестины и Средиземноморья I века">
+        <rect class="sea" x="-3000" y="-3000" width="8000" height="8000"/>
+        <path class="grat" id="grat"/>
+        <defs><clipPath id="landclip"><path id="landc"/></clipPath></defs>
+        <path class="land" id="land"/>
+        <g id="terr" clip-path="url(#landclip)"></g>
+        <path class="lake" id="lakes"/>
+        <path class="river" id="rivers"/>
+        <g id="croutes"></g>
+        <g id="labels"></g>
+        <g id="routes"></g>
+        <g id="arrows"></g>
+        <g id="rings"></g>
+        <g id="cities"></g>
+        <g id="fx"></g>
+      </svg>
+      <div class="zoom">
+        <button id="zin" aria-label="Приблизить">+</button>
+        <button id="zout" aria-label="Отдалить">−</button>
+        <button id="lup" class="sm" aria-label="Крупнее подписи">A+</button>
+        <button id="ldn" class="sm" aria-label="Мельче подписи">A−</button>
+      </div>
+      <div class="quick" id="quick"></div>
+    </div>
+
+    <aside>
+      <div class="box">
+        <h2>Книга</h2>
+        <div class="row">
+          <select id="book" aria-label="Книга Библии"></select>
+        </div>
+        <div id="bookbox"></div>
+      </div>
+      <div class="box card" id="card" aria-live="polite"></div>
+      <div class="box">
+        <h2>Найти место</h2>
+        <input type="search" id="q" placeholder="Например: Кана, Ефес, Мелит" autocomplete="off" aria-label="Найти место">
+        <ul class="results" id="res"></ul>
+      </div>
+      <div class="box">
+        <h2>Палестина времён Христа</h2>
+        <label class="tg"><input type="checkbox" id="t-terr"><span>Области и правители, около 30 г.<small>«…Понтий Пилат начальствовал в Иудее, Ирод был четвертовластником в Галилее, Филипп… в Итурее и Трахонитской области» (Лк 3:1)</small></span></label>
+        <div class="tleg" id="tleg">
+          <span><em style="--f:var(--t1);--c:var(--b1)"></em><div><b>Понтий Пилат</b>, римский прокуратор: Иудея, Самария, Идумея</div></span>
+          <span><em style="--f:var(--t2);--c:var(--b2)"></em><div><b>Ирод Антипа</b>, четвертовластник: Галилея и Перея</div></span>
+          <span><em style="--f:var(--t3);--c:var(--b3)"></em><div><b>Филипп</b>, четвертовластник: Итурея, Трахонитида, Гавланитида</div></span>
+          <span><em style="--f:var(--t4);--c:var(--b4)"></em><div><b>Десятиградие</b> — союз эллинистических городов</div></span>
+          <span class="small" style="color:var(--soft)">Границы приблизительны.</span>
+        </div>
+        <label class="tg"><input type="checkbox" id="t-cr1"><i style="--c:var(--cr1)"></i><span>Путь через Самарию<small>Короткий, около трёх дней; так шёл Иисус в Ин 4:3–5, 43</small></span></label>
+        <label class="tg"><input type="checkbox" id="t-cr2"><i class="d" style="--c:var(--cr2)"></i><span>В обход Самарии — через Перею и Иерихон<small>Обычный путь галилейских паломников; ср. Мк 10:1, 46. «Иудеи с самарянами не сообщаются» (Ин 4:9)</small></span></label>
+      </div>
+      <div class="box">
+        <h2>Путешествия Павла</h2>
+        <div class="legend" id="legend"></div>
+      </div>
+    </aside>
+  </div>
+  <footer>Береговая линия, реки и озёра — Natural Earth (общественное достояние). Названия — по Синодальному переводу. Положение некоторых мест (Кана, Еммаус, Енон, Вифавара) спорно — показано наиболее принятое. Клавиши: ← → — по местам книги, Esc — сбросить выбор.</footer>
+</div>
+
+<script>
+/*DATA*/
+
+/* ---------- helpers ---------- */
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
+const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[«»"]/g,'').trim();
+const svg=$('#map');
+$('#land').setAttribute('d',LAND);$('#grat').setAttribute('d',GRAT);$('#lakes').setAttribute('d',LAKES);$('#rivers').setAttribute('d',RIVERS);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- view ---------- */
+const W=1200,H=720;
+function asp(){const r=svg.getBoundingClientRect();return r.width?r.height/r.width:H/W}
+let vb=[0,0,W,W*asp()];
+function clampVb(b){let[x,y,w]=b;const A=asp();w=Math.max(14,Math.min(W*1.05,w));const h=w*A;
+  x=w>=W?(W-w)/2:Math.max(0,Math.min(W-w,x));y=h>=H?(H-h)/2:Math.max(0,Math.min(H-h,y));return[x,y,w,h]}
+function fitBox(b,pad=1){let[x,y,w,h]=b;const cx=x+w/2,cy=y+h/2;w*=pad;h*=pad;const A=asp();const nw=Math.max(w,h/A);return clampVb([cx-nw/2,cy-nw*A/2,nw])}
+function pxk(){const r=svg.getBoundingClientRect();return vb[2]/(r.width||W)}
+function zf(){return vb[2]/W}
+function apply(){svg.setAttribute('viewBox',vb.map(v=>v.toFixed(3)).join(' '));restyle()}
+let anim=null;
+function animateTo(t,ms=750){cancelAnimationFrame(anim);const f=vb.slice(),t0=performance.now();if(matchMedia('(prefers-reduced-motion: reduce)').matches)ms=1;
+  // zoom in log space for a smooth fly
+  const lw0=Math.log(f[2]),lw1=Math.log(t[2]);const c0=[f[0]+f[2]/2,f[1]+f[3]/2],c1=[t[0]+t[2]/2,t[1]+t[3]/2];
+  const step=n=>{const p=Math.min(1,(n-t0)/ms),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;const w=Math.exp(lw0+(lw1-lw0)*e);const A=asp();
+    const cx=c0[0]+(c1[0]-c0[0])*e,cy=c0[1]+(c1[1]-c0[1])*e;vb=[cx-w/2,cy-w*A/2,w,w*A];apply();if(p<1)anim=requestAnimationFrame(step);else{vb=clampVb(vb);apply()}};anim=requestAnimationFrame(step)}
+function zoomAt(f,cx,cy){const[x,y,w]=vb;vb=clampVb([cx-(cx-x)*f,cy-(cy-y)*f,w*f]);apply();setView(null)}
+function toSvg(ev){const r=svg.getBoundingClientRect();return[vb[0]+(ev.clientX-r.left)/r.width*vb[2],vb[1]+(ev.clientY-r.top)/r.height*vb[3]]}
+svg.addEventListener('wheel',e=>{e.preventDefault();const[cx,cy]=toSvg(e);zoomAt(e.deltaY>0?1.15:1/1.15,cx,cy)},{passive:false});
+const ptrs=new Map();let pan=null,pinch=null,moved=false;
+svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;cancelAnimationFrame(anim);
+  if(ptrs.size===1)pan={x:e.clientX,y:e.clientY,vb:vb.slice()};
+  if(ptrs.size===2){const p=[...ptrs.values()];pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),vb:vb.slice(),mid:toSvg({clientX:(p[0].x+p[1].x)/2,clientY:(p[0].y+p[1].y)/2})};pan=null}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=svg.getBoundingClientRect();
+  if(pinch&&ptrs.size===2){const p=[...ptrs.values()];const f=pinch.d/Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);const[x,y,w]=pinch.vb,[cx,cy]=pinch.mid;vb=clampVb([cx-(cx-x)*f,cy-(cy-y)*f,w*f]);apply();moved=true;setView(null);return}
+  if(pan){if(Math.abs(e.clientX-pan.x)+Math.abs(e.clientY-pan.y)>4){moved=true;svg.classList.add('drag');if(!svg.hasPointerCapture(e.pointerId))svg.setPointerCapture(e.pointerId)}
+    if(moved){vb=clampVb([pan.vb[0]-(e.clientX-pan.x)/r.width*vb[2],pan.vb[1]-(e.clientY-pan.y)/r.height*vb[3],vb[2]]);apply();setView(null)}}});
+const endP=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size){pan=null;svg.classList.remove('drag')}};
+svg.addEventListener('pointerup',endP);svg.addEventListener('pointercancel',endP);
+$('#zin').onclick=()=>{const[x,y,w,h]=vb;zoomAt(1/1.5,x+w/2,y+h/2)};$('#zout').onclick=()=>{const[x,y,w,h]=vb;zoomAt(1.5,x+w/2,y+h/2)};
+let LS=store.get('atlas-ls',1.15);
+$('#lup').onclick=()=>{LS=Math.min(2,+(LS+0.15).toFixed(2));store.set('atlas-ls',LS);restyle()};
+$('#ldn').onclick=()=>{LS=Math.max(0.7,+(LS-0.15).toFixed(2));store.set('atlas-ls',LS);restyle()};
+let lastA=asp();new ResizeObserver(()=>{const A=asp();if(Math.abs(A-lastA)>0.005){lastA=A;vb=clampVb([vb[0]+vb[2]/2-vb[2]/2,vb[1],vb[2]])}apply()}).observe(svg);
+function setView(v){$('#v-pal').setAttribute('aria-pressed',String(v==='pal'));$('#v-med').setAttribute('aria-pressed',String(v==='med'))}
+function goView(v){animateTo(fitBox(BOXES[v],v==='pal'?1.04:1));setView(v);renderQuick(v)}
+$('#v-pal').onclick=()=>goView('pal');$('#v-med').onclick=()=>goView('med');
+const QUICK={pal:[['galilee','Галилея'],['jud','Иудея'],['pal','Вся Палестина']],med:[['greece','Македония и Ахаия'],['asia','Малая Азия'],['med','Всё Средиземноморье']]};
+function renderQuick(v){const q=$('#quick');q.innerHTML='';(QUICK[v]||[]).forEach(([b,t])=>{const btn=document.createElement('button');btn.textContent=t;btn.onclick=()=>{animateTo(fitBox(BOXES[b],b==='galilee'||b==='jud'?1.15:1));setView(b==='pal'||b==='galilee'||b==='jud'?'pal':'med')};q.appendChild(btn)})}
+
+/* ---------- theme / fullscreen ---------- */
+$('#theme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'};
+const app=$('#app');
+$('#fs').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen?.()}else{const p=app.requestFullscreen?.();if(p&&p.catch)p.catch(()=>{$('#fs').textContent='Недоступно здесь'})}};
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'Выйти из полноэкранного':'Во весь экран'});
+
+/* ---------- static labels ---------- */
+const labelsG=$('#labels');const REGEL={},PHYSEL={},SEAEL=[];
+for(const id in PL){const p=PL[id];if(p.t!=='r'&&p.t!=='p')continue;const[x,y]=XY[id];
+  const e=el('text',{class:p.t==='r'?'region':'phys'+(p.land?' land-l':''),x,y},labelsG);e.textContent=p.t==='r'?p.n.toUpperCase():p.n;
+  e.addEventListener('click',()=>{if(!moved)pick(id,true)});
+  (p.t==='r'?REGEL:PHYSEL)[id]=e}
+SEAS.forEach(([id,t,z],i)=>{const[x,y]=XY[id];XY['sea'+i]=[x,y];const e=el('text',{class:'phys',x,y},labelsG);e.textContent=t;SEAEL.push([e,z])});
+
+/* ---------- routes ---------- */
+function smooth(pts){let d=`M${pts[0][0]},${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2,t=.18;
+  d+=` C${(p1[0]+(p2[0]-p0[0])*t).toFixed(2)},${(p1[1]+(p2[1]-p0[1])*t).toFixed(2)} ${(p2[0]-(p3[0]-p1[0])*t).toFixed(2)},${(p2[1]-(p3[1]-p1[1])*t).toFixed(2)} ${p2[0]},${p2[1]}`}return d}
+const routesG=$('#routes');const RON=store.get('atlas-routes',{j1:false,j2:false,j3:false,j4:false});
+for(const id in J){J[id].p=el('path',{class:'route '+id,d:smooth(J[id].pts.map(p=>XY[p])),stroke:`var(--${id})`},routesG)}
+function renderLegend(){const lg=$('#legend');lg.innerHTML='';for(const id in J){const b=document.createElement('button');b.setAttribute('aria-pressed',String(!!RON[id]));
+  b.innerHTML=`<i class="${id==='j4'?'d':''}" style="--c:var(--${id})"></i>${J[id].name}`;b.onclick=()=>{RON[id]=!RON[id];store.set('atlas-routes',RON);renderLegend();drawRoutes()};lg.appendChild(b)}}
+function drawRoutes(){for(const id in J)J[id].p.style.display=RON[id]?'':'none';restyle()}
+/* territories and Christ's routes */
+$('#landc').setAttribute('d',LAND);
+const terrG=$('#terr');for(const k of ['pilate','antipas','philip','decap'])el('path',{class:'terr '+k,d:TERR[k]},terrG);
+for(const k of ['pilate','antipas','philip','decap'])el('path',{class:'tb '+k,d:TERR[k]},terrG);
+el('path',{class:'tb inner',d:INNER},terrG);
+const crG=$('#croutes');const CRP={};for(const k in CROUTES)CRP[k]=el('path',{class:'croute '+k,d:smooth(CROUTES[k])},crG);
+const PON=store.get('atlas-pal',{terr:true,cr_sam:false,cr_per:false});
+const tT=$('#t-terr'),t1=$('#t-cr1'),t2=$('#t-cr2');tT.checked=PON.terr;t1.checked=PON.cr_sam;t2.checked=PON.cr_per;
+function palGo(){if(zf()>0.35)goView('pal')}
+tT.onchange=()=>{PON.terr=tT.checked;store.set('atlas-pal',PON);if(tT.checked)palGo();drawPal()};
+t1.onchange=()=>{PON.cr_sam=t1.checked;store.set('atlas-pal',PON);if(t1.checked)palGo();drawPal()};
+t2.onchange=()=>{PON.cr_per=t2.checked;store.set('atlas-pal',PON);if(t2.checked)palGo();drawPal()};
+function drawPal(){$('#tleg').style.display=PON.terr?'':'none';CRP.cr_sam.style.display=PON.cr_sam?'':'none';CRP.cr_per.style.display=PON.cr_per?'':'none';restyle()}
+
+/* ---------- cities ---------- */
+const citiesG=$('#cities');const CEL={};
+for(const id in PL){const p=PL[id];if(p.t)continue;const[x,y]=XY[id];const g=el('g',{class:'city'},citiesG);
+  const hit=el('circle',{class:'hit',cx:x,cy:y,tabindex:'0',role:'button','aria-label':p.n},g);const dot=el('circle',{class:'dot',cx:x,cy:y},g);const lbl=el('text',{class:'lbl'},g);lbl.textContent=p.n;
+  g.addEventListener('click',()=>{if(!moved)pick(id,true)});
+  g.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!ptrs.size){hoverId=id;citiesG.appendChild(g);restyle()}});
+  g.addEventListener('pointerleave',()=>{if(hoverId===id){hoverId=null;restyle()}});
+  hit.addEventListener('focus',()=>{hoverId=id;restyle()});hit.addEventListener('blur',()=>{if(hoverId===id){hoverId=null;restyle()}});
+  hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(id,true)}});
+  CEL[id]={g,dot,hit,lbl,x,y}}
+const routeCities=new Set();for(const id in J)J[id].pts.forEach(p=>{if(PL[p])routeCities.add(p)});
+
+/* ---------- state ---------- */
+let book=null,idx=-1,sel=null;
+const MENT={};BOOKS.forEach(b=>b.items.forEach((it,i)=>{(MENT[it[0]]=MENT[it[0]]||[]).push({b,i,it})}));
+function activeSet(){const s={};if(book)book.items.forEach(it=>{const r=it[3]==='fr'?'fr':'on';if(!s[it[0]]||r==='on')s[it[0]]=r});return s}
+
+let hoverId=null;const MW={};
+function mw(e,key){if(MW[key])return MW[key];const fs=e.getAttribute('font-size'),d=e.style.display;e.style.display='';e.setAttribute('font-size','100');let w=0;try{w=e.getComputedTextLength()}catch(_){}
+  if(fs)e.setAttribute('font-size',fs);e.style.display=d;if(w>0){MW[key]=w;return w}return e.textContent.length*58}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in MW)delete MW[k];restyle()});
+const SIDES=['r','l','t','b','tr','br','tl','bl'];
+function restyle(){const pk=pxk(),k=pk*LS,z=zf(),act=activeSet();const pal=z<0.3;
+  const placed=[];const hits=b=>{for(const p of placed)if(b[0]<p[2]&&b[2]>p[0]&&b[1]<p[3]&&b[3]>p[1])return true;return false};
+  const showRoutes=Object.values(RON).some(Boolean);
+  const terrOn=PON.terr&&z<0.5;$('#terr').style.display=terrOn?'':'none';$('#croutes').style.display=z<0.5?'':'none';
+  const labels=[]; // {pr, kind, ...}
+  // cities: visibility, dots (obstacles), label wishes
+  for(const id in CEL){const c=CEL[id],p=PL[id];const st=act[id];const isSel=sel===id,hov=hoverId===id;const inPal=p.z==='pal';
+    let vis=!!st||isSel||hov||(inPal?(pal||p.k===1):true);
+    if(!st&&!isSel&&!inPal&&book&&!showRoutes&&z<0.3)vis=false;
+    if(showRoutes&&routeCities.has(id))vis=true;
+    c.g.style.display=vis?'':'none';if(!vis)continue;
+    c.g.classList.toggle('on',st==='on');c.g.classList.toggle('from',st==='fr');c.g.classList.toggle('sel',isSel);
+    const quiet=!st&&!isSel;c.g.classList.toggle('faint',quiet&&!!book&&!hov);
+    const big=!!st||isSel||hov;const r=(big?6.5:4.5)*pk;c.dot.setAttribute('r',r.toFixed(3));c.hit.setAttribute('r',(15*pk).toFixed(3));
+    if(big||!book)placed.push([c.x-r,c.y-r,c.x+r,c.y+r]);
+    let want=big||p.k===1||(inPal?pal&&(p.k||z<0.12||!book):(p.k===2?z<0.6:z<0.35));
+    if(quiet&&book&&!(p.k===1)&&z>0.12&&!hov)want=false;
+    if(!want){c.lbl.style.display='none';continue}
+    labels.push({kind:'c',id,c,p,big,pr:hov?300:isSel?200:st?100+(st==='on'?5:0)+(p.k===1?20:p.k===2?10:0):p.k===1?60:p.k===2?50:40})}
+  // regions / physical features / seas: background labels, placed among themselves
+  const bg=[];
+  for(const id in REGEL){const e=REGEL[id],p=PL[id];const on=!!act[id]||sel===id;const vis=on||(p.z==='pal'?pal:z>0.14);
+    if(!vis){e.style.display='none';continue}e.classList.toggle('on',on);e.classList.toggle('place',!!MENT[id]);
+    bg.push({id,e,on,f:(p.z==='pal'?12:11.5)*k*(on?1.25:1),pr:on?(sel===id?190:110):35})}
+  for(const id in PHYSEL){const e=PHYSEL[id],p=PL[id];const on=!!act[id]||sel===id;if(!(pal||on)){e.style.display='none';continue}
+    e.classList.toggle('on',on);e.classList.toggle('place',!!MENT[id]);bg.push({id,e,on,f:13*k*(on?1.15:1),pr:on?105:45})}
+  SEAEL.forEach(([e,zz],i)=>{const vis=zz==='pal'?pal:z>0.18;if(!vis){e.style.display='none';return}bg.push({id:'sea'+i,e,on:false,f:13*k,pr:30})});
+  bg.sort((x,y)=>y.pr-x.pr);
+  const placeBg=(L,soft)=>{const{e,f}=L;e.style.display='';e.setAttribute('font-size',f.toFixed(3));const[x0,y0]=XY[L.id];
+    const w=mw(e,'r_'+L.id+'_'+e.classList.contains('region'))*f/100,h=f*1.1;
+    for(const dy of [0,-0.9*h,0.9*h]){const y=y0+dy;const b=[x0-w/2,y-h*.8,x0+w/2,y+h*.2];if(!hits(b)){e.setAttribute('y',y.toFixed(3));placed.push(b);e.classList.remove('faint');return}}
+    e.setAttribute('y',y0.toFixed(3));if(soft)e.classList.add('faint');else{e.classList.remove('faint');placed.push([x0-w/2,y0-h*.8,x0+w/2,y0+h*.2])}};
+  bg.filter(L=>L.on).forEach(L=>placeBg(L,false));
+  labels.sort((x,y)=>y.pr-x.pr);
+  for(const L of labels){
+    if(L.kind==='c'){const{c,p,id}=L;const f=(L.big?16:14)*k;const w=mw(c.lbl,'c_'+id+(L.big||c.g.classList.contains('faint')?'b'+(L.big?1:0):''))*f/100*1.04,h=f*1.08,o=(L.big?10:8)*pk;
+      const order=[p.a||'r',...SIDES.filter(s=>s!==(p.a||'r'))];let pick=null;
+      for(const a of order){let tx,ty,anc,b;
+        if(a==='r'){tx=c.x+o;ty=c.y+f*.35;anc='start';b=[tx,c.y-h/2,tx+w,c.y+h/2]}
+        else if(a==='l'){tx=c.x-o;ty=c.y+f*.35;anc='end';b=[tx-w,c.y-h/2,tx,c.y+h/2]}
+        else if(a==='t'){tx=c.x;ty=c.y-o;anc='middle';b=[tx-w/2,ty-h*.8,tx+w/2,ty+h*.2]}
+        else if(a==='b'){tx=c.x;ty=c.y+o+f*.8;anc='middle';b=[tx-w/2,ty-h*.8,tx+w/2,ty+h*.2]}
+        else{const up=a[0]==='t',rt=a[1]==='r';tx=c.x+(rt?o*.6:-o*.6);ty=up?c.y-o*.6:c.y+o*.6+f*.8;anc=rt?'start':'end';b=[rt?tx:tx-w,ty-h*.8,rt?tx+w:tx,ty+h*.2]}
+        if(!hits(b)){pick={tx,ty,anc,b};break}
+        if(!pick&&a===order[0]&&L.pr>=200)pick={tx,ty,anc,b,forced:1}}
+      if(pick&&pick.forced){/* keep looking already done: use forced only if nothing else fit */}
+      if(!pick){c.lbl.style.display='none';continue}
+      c.lbl.style.display='';c.lbl.setAttribute('font-size',f.toFixed(3));c.lbl.style.strokeWidth=(3.5*k)+'px';
+      c.lbl.setAttribute('x',pick.tx.toFixed(3));c.lbl.setAttribute('y',pick.ty.toFixed(3));c.lbl.setAttribute('text-anchor',pick.anc);placed.push(pick.b)}
+  }
+  bg.filter(L=>!L.on).forEach(L=>placeBg(L,true));
+  // rings around regions
+  const rings=$('#rings');rings.innerHTML='';
+  const ring=(id,from)=>{const e=REGEL[id]||PHYSEL[id];if(!e)return;const x=+e.getAttribute('x'),y=+e.getAttribute('y');const f=+e.getAttribute('font-size');const w=mw(e,'r_'+id+'_'+e.classList.contains('region'))*f/100;
+    el('ellipse',{class:'ring',cx:x,cy:y-f*.35,rx:w/2+16*k,ry:f*1.1,style:from?'stroke:var(--from)':''},rings)};
+  for(const id in act){if(PL[id].t)ring(id,act[id]==='fr')}
+  if(sel&&PL[sel].t&&!act[sel])ring(sel,false);
+  document.querySelectorAll('#fx .pulse').forEach(p=>p.setAttribute('r',(14*pk).toFixed(3)));
+  drawArrows()}
+function drawArrows(){const g=$('#arrows');g.innerHTML='';if(!book)return;const to=book.items.filter(i=>i[3]==='to').map(i=>i[0]),fr=book.items.filter(i=>i[3]==='fr').map(i=>i[0]);
+  if(!to.length||!fr.length)return;const k=pxk();
+  fr.forEach(f=>{to.slice(0,to.length>3?7:3).forEach(t=>{if(f===t)return;const a=XY[f],b=XY[t];const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;
+    const cx=mx-dy/L*L*0.18,cy=my+dx/L*L*0.18;// shorten end
+    const ex=b[0]-(b[0]-cx)/Math.hypot(b[0]-cx,b[1]-cy)*12*k,ey=b[1]-(b[1]-cy)/Math.hypot(b[0]-cx,b[1]-cy)*12*k;
+    el('path',{class:'arrow',d:`M${a[0]},${a[1]} Q${cx},${cy} ${ex},${ey}`},g);
+    const ang=Math.atan2(ey-cy,ex-cx),s=11*k;el('path',{d:`M${ex},${ey} L${ex-s*Math.cos(ang-0.45)},${ey-s*Math.sin(ang-0.45)} M${ex},${ey} L${ex-s*Math.cos(ang+0.45)},${ey-s*Math.sin(ang+0.45)}`,class:'arrow',style:'stroke-dasharray:none'},g)})})}
+
+/* ---------- book UI ---------- */
+const bookSel=$('#book');
+(function(){const o=document.createElement('option');o.value='';o.textContent='— выберите книгу —';bookSel.appendChild(o);let og=null,last='';
+  BOOKS.forEach(b=>{if(b.g!==last){og=document.createElement('optgroup');og.label=b.g;bookSel.appendChild(og);last=b.g}const o=document.createElement('option');o.value=b.id;o.textContent=b.n;og.appendChild(o)})})();
+bookSel.onchange=()=>setBook(bookSel.value||null);
+function bboxOf(ids){const pts=ids.map(id=>XY[id]);const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const w=Math.max(x1-x0,6),h=Math.max(y1-y0,6);return[(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h]}
+function setBook(id,fly=true){book=BOOKS.find(b=>b.id===id)||null;idx=-1;if(fly){sel=null;renderCard()}bookSel.value=book?book.id:'';$('#fx').innerHTML='';
+  if(book&&book.routes){/* Acts: suggest all journeys */}
+  renderBook();
+  if(book&&fly){let ids=[...new Set(book.items.map(i=>i[0]))];const pals=ids.filter(i=>PL[i].z==='pal');if(book.view==='pal'&&pals.length>=2)ids=pals;const allPal=ids.every(i=>PL[i].z==='pal');
+    if(allPal&&ids.length>1){animateTo(fitBox(bboxOf(ids),1.35));setView('pal');renderQuick('pal')}
+    else if(ids.length===1){focusPlace(ids[0])}
+    else{const b=bboxOf(ids);animateTo(fitBox(b,1.3));setView(allPal?'pal':'med');renderQuick(allPal?'pal':'med')}}
+  restyle()}
+function renderBook(){const bx=$('#bookbox');if(!book){bx.innerHTML=`<p class="hint">Выберите книгу — на карте отметятся места, которые в ней упоминаются. Или найдите место по названию.</p>`;return}
+  const to=book.items.filter(i=>i[3]==='to'),fr=book.items.filter(i=>i[3]==='fr');
+  let meta='';if(to.length)meta+=`<span class="to"><b>Кому:</b> ${to.map(i=>esc(PL[i[0]].n)).join(', ')}</span>`;if(fr.length)meta+=`${meta?'<br>':''}<span class="fr"><b>Откуда:</b> ${fr.map(i=>esc(PL[i[0]].n)).join(', ')}</span>`;
+  bx.innerHTML=`<p class="bk-title" style="margin-top:12px">${esc(book.n)}</p>${meta?`<p class="bk-meta">${meta}</p>`:''}
+   <ol class="items">${book.items.map((it,i)=>`<li><button data-i="${i}" aria-current="${i===idx}"><span class="nm">${esc(PL[it[0]].n)}${it[3]==='to'?'<span class="tag to">кому</span>':it[3]==='fr'?'<span class="tag fr">откуда</span>':''}</span><span class="ref">${esc(it[1])}</span><span class="tx">${esc(it[2])}</span></button></li>`).join('')}</ol>
+   <p class="hint">${book.items.length>1?'Клавиши ← → — следующее место. ':''}Esc — показать все места книги.</p>`;
+  bx.querySelectorAll('ol.items button').forEach(b=>b.onclick=()=>goItem(+b.dataset.i))}
+function goItem(i){if(!book)return;idx=Math.max(0,Math.min(book.items.length-1,i));const pid=book.items[idx][0];
+  document.querySelectorAll('ol.items button').forEach(b=>b.setAttribute('aria-current',String(+b.dataset.i===idx)));
+  const cur=document.querySelector(`ol.items button[data-i="${idx}"]`);if(cur)cur.scrollIntoView({block:'nearest'});
+  pick(pid,false);focusPlace(pid)}
+function focusPlace(pid){const p=PL[pid];const[x,y]=XY[pid];let w;
+  if(p.t==='r')w=p.z==='pal'?70:340;else if(p.t==='p')w=60;else w=p.z==='pal'?(['jerusalem','bethany','bethlehem','emmaus','ephraim','jericho'].includes(pid)?42:62):230;
+  const A=asp();animateTo(clampVb([x-w/2,y-w*A/2,w]));setView(p.z==='pal'?'pal':'med');renderQuick(p.z==='pal'?'pal':'med')}
+function pick(pid,fromMap){sel=pid;const fx=$('#fx');fx.innerHTML='';
+  if(!PL[pid].t){const[x,y]=XY[pid];el('circle',{class:'pulse',cx:x,cy:y,r:14*pxk()},fx)}
+  if(fromMap&&book){const i=book.items.findIndex(it=>it[0]===pid);if(i>=0){idx=i;document.querySelectorAll('ol.items button').forEach(b=>b.setAttribute('aria-current',String(+b.dataset.i===idx)))}}
+  renderCard();restyle()}
+function renderCard(){const c=$('#card');if(!sel){c.innerHTML=`<h2>Справка</h2><p class="none">Нажмите на место на карте или в списке.</p>`;return}
+  const p=PL[sel],m=MENT[sel]||[];
+  c.innerHTML=`<h2>Справка</h2><p class="nm">${esc(p.n)}</p>${p.m?`<p class="mod">${esc(p.m)}</p>`:'<p class="mod"></p>'}
+   ${m.length?`<ul>${m.map(x=>`<li><button data-b="${x.b.id}" data-i="${x.i}"><b>${esc(x.it[1])}</b> — ${esc(x.it[2])} <span class="small" style="color:var(--soft)">(${esc(x.b.n)})</span></button></li>`).join('')}</ul>`:`<p class="none">В книгах этого атласа место не отмечено${routeCities.has(sel)?'; оно есть на маршрутах Павла':''}.</p>`}`;
+  c.querySelectorAll('li button').forEach(b=>b.onclick=()=>{if(!book||book.id!==b.dataset.b)setBook(b.dataset.b,false);goItem(+b.dataset.i)})}
+
+/* ---------- search ---------- */
+const q=$('#q'),res=$('#res');let hits=[];
+const NAMES=Object.keys(PL).filter(id=>MENT[id]||!PL[id].t||PL[id].t==='r').map(id=>[id,norm(PL[id].n)]);
+q.addEventListener('input',()=>{const s=norm(q.value);res.innerHTML='';hits=[];if(!s)return;
+  hits=NAMES.filter(([id,n])=>n.includes(s)).sort((a,b)=>(a[1].startsWith(s)?0:1)-(b[1].startsWith(s)?0:1)).slice(0,8).map(x=>x[0]);
+  hits.forEach((id,i)=>{const li=document.createElement('li');const b=document.createElement('button');if(!i)b.className='hi';
+    const cnt=(MENT[id]||[]).length;b.innerHTML=`${esc(PL[id].n)} <small>${PL[id].t==='r'?'область':PL[id].z==='pal'?'Палестина':''}${cnt?` · ${cnt} упом.`:''}</small>`;
+    b.onclick=()=>choose(id);li.appendChild(b);res.appendChild(li)})});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&hits[0]){e.preventDefault();choose(hits[0])}});
+function choose(id){pick(id,false);focusPlace(id);res.innerHTML='';q.value='';q.blur()}
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;
+  if(e.key==='ArrowRight'&&book){e.preventDefault();goItem(idx+1)}
+  else if(e.key==='ArrowLeft'&&book){e.preventDefault();goItem(idx<=0?0:idx-1)}
+  else if(e.key==='Escape'){sel=null;idx=-1;$('#fx').innerHTML='';renderCard();if(book){renderBook();setBook(book.id)}else restyle()}});
+
+/* ---------- start ---------- */
+renderLegend();drawRoutes();drawPal();renderBook();renderCard();
+vb=fitBox(BOXES.med);setView('med');renderQuick('med');apply();
+</script>
+</body>
+</html>
