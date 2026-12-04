@@ -162,6 +162,7 @@ footer{margin-top:10px;font-size:12px;color:var(--soft)}
         <button id="v-pal" aria-pressed="false">Палестина времён Христа</button>
         <button id="v-med" aria-pressed="true">Мир апостола Павла</button>
       </div>
+      <button class="ib" id="link" title="Скопировать ссылку на то, что сейчас на карте">Ссылка</button>
       <button class="ib" id="theme" aria-label="Переключить тему">Тема</button>
       <button class="ib" id="fs">Во весь экран</button>
     </div>
@@ -466,6 +467,29 @@ document.addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT
 /* ---------- start ---------- */
 renderLegend();drawRoutes();drawPal();renderBook();renderCard();
 vb=fitBox(BOXES.med);setView('med');renderQuick('med');apply();
+
+/* ---------- links: #php, #php-philippi, #jn-cana-2, #philippi ---------- */
+// адрес в строке браузера всегда показывает текущий вид — его можно скопировать в лекцию или слайд
+function hashNow(){
+  if(book){
+    if(idx>=0&&book.items[idx][0]===sel){const pid=book.items[idx][0];const n=book.items.slice(0,idx+1).filter(it=>it[0]===pid).length;return book.id+'-'+pid+(n>1?'-'+n:'')}
+    return book.id}
+  return sel||''}
+function syncHash(){const h=hashNow();if(decodeURIComponent(location.hash.slice(1))===h)return;
+  try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){}}
+function applyHash(){const parts=decodeURIComponent(location.hash.slice(1)).trim().split('-');if(!parts[0])return;
+  const b=BOOKS.find(x=>x.id===parts[0]);
+  if(b){setBook(b.id);if(parts[1]){const n=Math.max(1,parseInt(parts[2])||1);let k=0;
+      const i=b.items.findIndex(it=>it[0]===parts[1]&&++k===n);if(i>=0)goItem(i)}}
+  else if(PL[parts[0]]){if(book)setBook(null,false);pick(parts[0],false);focusPlace(parts[0])}}
+for(const f of ['setBook','goItem','pick']){const orig=window[f];window[f]=function(){const r=orig.apply(this,arguments);syncHash();return r}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')syncHash()});
+window.addEventListener('hashchange',applyHash);
+applyHash();
+$('#link').onclick=()=>{const b=$('#link'),done=t=>{b.textContent=t;setTimeout(()=>b.textContent='Ссылка',1600)};
+  const url=location.protocol==='file:'?'https://map.jesusway.school/'+location.hash:location.href;
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(()=>done('Скопировано'),()=>prompt('Ссылка:',url));
+  else prompt('Ссылка:',url)};
 </script>
 </body>
 </html>

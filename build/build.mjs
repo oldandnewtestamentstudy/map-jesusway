@@ -183,6 +183,39 @@ put('games/index.html', games);
 put('download/bibleyskiy-atlas.html', atlas);
 put('download/igry-puteshestviya-pavla.html', games);
 put('download/index.html', rd('src/download.html'));
+put('links/index.html', linksPage());
+
+// Страница /links/: все действующие прямые ссылки по книгам — для лекций, слайдов и уроков.
+function linksPage() {
+  const URL = 'https://map.jesusway.school/';
+  const e = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  const a = h => `<a href="/#${h}"><code>${URL}#${h}</code></a>`;
+  let body = '', group = '';
+  for (const b of BOOKS) {
+    if (b.g !== group) { body += `<h2>${e(b.g)}</h2>`; group = b.g; }
+    body += `<h3>${e(b.n)}</h3><p>Вся книга: ${a(b.id)}</p><table>`;
+    const seen = {};
+    for (const [pid, ref, text] of b.items) {
+      seen[pid] = (seen[pid] || 0) + 1;
+      const h = b.id + '-' + pid + (seen[pid] > 1 ? '-' + seen[pid] : '');
+      body += `<tr><td><b>${e(PL[pid].n)}</b><br><span>${e(ref)} — ${e(text)}</span></td><td>${a(h)}</td></tr>`;
+    }
+    body += '</table>';
+  }
+  const places = Object.keys(PL).filter(id => !PL[id].t || PL[id].t === 'r')
+    .sort((x, y) => PL[x].n.localeCompare(PL[y].n, 'ru'))
+    .map(id => `<tr><td><b>${e(PL[id].n)}</b></td><td>${a(id)}</td></tr>`).join('');
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ссылки на карту — Библейский атлас</title><meta name="robots" content="noindex">
+<style>body{margin:0;background:#F5EFE3;color:#15213B;font:16px/1.5 Georgia,serif}main{max-width:900px;margin:0 auto;padding:36px 20px}
+h1{font-size:28px;margin:0 0 10px}h2{margin:34px 0 4px;font-size:22px;color:#8E1F30}h3{margin:20px 0 4px;font-size:18px}
+table{border-collapse:collapse;width:100%}td{border-top:1px solid #D8CDB6;padding:6px 8px;vertical-align:top}td span{color:#575C69;font-size:14px}
+code{font-size:13px}a{color:#8E1F30;text-decoration:none}a:hover{text-decoration:underline}</style></head><body><main>
+<h1>Прямые ссылки на карту</h1>
+<p>Ссылка открывает атлас сразу на нужной книге или месте. Её можно поставить в урок, лекцию или слайд. Ссылку на то, что сейчас на экране, даёт и кнопка «Ссылка» в самом атласе.</p>
+<p>Формат: <code>#книга</code> — все места книги; <code>#книга-место</code> — место в книге; <code>#книга-место-2</code> — второе упоминание того же места; <code>#место</code> — место без книги.</p>
+${body}<h2>Места без книги</h2><table>${places}</table></main></body></html>\n`;
+}
 
 const kb = f => Math.round(fs.statSync(path.join(SITE, f)).size / 1024) + ' КБ';
 console.log(`Готово: мест ${Object.keys(PL).length}, морей ${SEAS.length}, книг ${BOOKS.length}, ` +
