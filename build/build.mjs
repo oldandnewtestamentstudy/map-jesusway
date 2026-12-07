@@ -82,7 +82,8 @@ else {
 const books = (Array.isArray(order) ? order : []).filter(id => bookFiles.includes(id)).map(id => {
   const file = `data/books/${id}.json`, b = readJson(file);
   if (!b) return null;
-  unknownKeys(file, 'книга', b, ['id', 'group', 'name', 'epoch', 'view', 'routes', 'items']);
+  unknownKeys(file, 'книга', b, ['id', 'group', 'name', 'epoch', 'view', 'frame', 'routes', 'items']);
+  if (b.frame !== undefined && !(views.boxes || {})[b.frame]) err(file, `frame «${b.frame}» — нет такого участка в data/views.json`);
   if (b.epoch !== undefined && !epochs[b.epoch]) err(file, `эпоха «${b.epoch}» не описана в data/epochs.json`);
   if (b.id !== id) err(file, `id внутри файла («${b.id}») должен совпадать с именем файла («${id}»)`);
   if (!str(b.group)) err(file, 'нет раздела (group), например «Евангелия»');
@@ -175,6 +176,7 @@ for (const [id, p] of Object.entries(places)) {
 const BOOKS = books.map(b => {
   const o = { id: b.id, g: b.group, n: b.name, e: b.epoch || 'nt', view: b.view };
   if (b.routes) o.routes = 1;
+  if (b.frame) o.f = b.frame;
   o.items = b.items.map(it => it.role ? [it.place, it.ref, it.text, it.role] : [it.place, it.ref, it.text]);
   return o;
 });
