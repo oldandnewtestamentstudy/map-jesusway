@@ -1,0 +1,13 @@
+{
+  "epoch": "exodus",
+  "journeys": {
+    "e1": {"name": "Из Раамсеса к морю (Исх 12:37–14:2)", "stops": ["rameses", "succoth", "etham", "pihahiroth"]},
+    "e2": {"name": "От моря к Синаю, по преданию (Исх 15:22–19:2)", "stops": ["marah", "elim", "w_sin", "rephidim", "sinai"]},
+    "e3": {"name": "«Дорога земли Филистимской» — путь, которым Бог не повёл (Исх 13:17)",
+      "stops": ["rameses", "w_sile", "w_coast1", "w_coast2", "w_raphia"]}
+  },
+  "waypoints": {
+    "w_sin": [33.38, 28.93],
+    "w_sile": [32.3, 30.85], "w_coast1": [32.9, 31.05], "w_coast2": [33.8, 31.12], "w_raphia": [34.25, 31.28]
+  }
+}

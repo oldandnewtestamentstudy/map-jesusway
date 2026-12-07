@@ -49,7 +49,7 @@ async function ne(name) {
   }
   return JSON.parse(fs.readFileSync(file));
 }
-const LAKE_NAMES = ['Sea of Galilee', 'Dead Sea', 'Lake Van', 'Lake Urmia'];
+const LAKE_NAMES = ['Sea of Galilee', 'Dead Sea', 'Lake Van', 'Lake Urmia', 'Great Bitter Lake'];
 const RIVER_NAMES = ['Jordan', 'Nile', 'Rosetta Branch', 'Damietta Branch', 'Tevere', 'Byk Menderes', 'Euphrates', 'Firat', 'Tigris', 'Dicle', 'Shatt al Arab'];
 const lakes = (await ne('ne_10m_lakes.geojson')).features.filter(f => LAKE_NAMES.includes(f.properties.name));
 const rivers = (await ne('ne_10m_rivers_lake_centerlines.geojson')).features

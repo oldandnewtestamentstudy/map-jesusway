@@ -15,6 +15,7 @@
   --act:#8E1F30; --actFill:#F6D7A0; --sel:#D4A83A; --from:#2B5C8A;
   --j1:#9B2335; --j2:#B07A10; --j3:#1C7A8A; --j4:#2B3A67;
   --a1:var(--j1); --a2:var(--j3); --a3:var(--j2); --a4:var(--j4);
+  --e1:var(--j1); --e2:var(--j1); --e3:var(--j4);
   --t1:rgba(196,92,64,.13); --t2:rgba(70,140,70,.15); --t3:rgba(100,90,175,.13); --t4:rgba(200,150,40,.17);
   --b1:#B5654E; --b2:#4E8A4E; --b3:#7068B0; --b4:#B08A2A; --cr1:#A3361E; --cr2:#1F5FA8;
   --f-disp:'Oswald','Arial Narrow',Arial,sans-serif; --f-map:'Lora',Georgia,serif; --f-ui:'Rubik',Arial,sans-serif;
@@ -76,7 +77,7 @@ svg#map.drag{cursor:grabbing}
 .phys.on{fill:var(--act);font-weight:600}
 .ring{fill:none;stroke:var(--act);stroke-dasharray:5 5;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 .route{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:3;opacity:.85}
-.route.j4,.route.a4{stroke-dasharray:7 6}
+.route.j4,.route.a4,.route.e3{stroke-dasharray:7 6}
 .arrow{fill:none;stroke:var(--from);stroke-width:2.4;stroke-dasharray:8 6;vector-effect:non-scaling-stroke}
 .city .dot{fill:var(--panel);stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .city .hit{fill:transparent;cursor:pointer}
@@ -216,7 +217,7 @@ footer{margin-top:10px;font-size:12px;color:var(--soft)}
         <div class="tleg" id="tleg">
           <span><em style="--f:var(--t1);--c:var(--b1)"></em><div><b>Понтий Пилат</b>, римский прокуратор: Иудея, Самария, Идумея</div></span>
           <span><em style="--f:var(--t2);--c:var(--b2)"></em><div><b>Ирод Антипа</b>, четвертовластник: Галилея и Перея</div></span>
-          <span><em style="--f:var(--t3);--c:var(--b3)"></em><div><b>Филипп</b>, четвертовластник: Итурея, Трахонитида, Гавланитида</div></span>
+          <span><em style="--f:var(--t3);--c:var(--b3)"></em><div><b>Филипп</b>, четвертовластник: Итурея и Трахонитская область</div></span>
           <span><em style="--f:var(--t4);--c:var(--b4)"></em><div><b>Десятиградие</b> — союз эллинистических городов</div></span>
           <span class="small" style="color:var(--soft)">Границы приблизительны.</span>
         </div>
@@ -283,8 +284,9 @@ function setView(v){if(ep!=='nt')v=null;$('#v-pal').setAttribute('aria-pressed',
 function goView(v){if(ep!=='nt'){if(book&&book.e!=='nt')setBook(null,false);setEp('nt');if(sel&&!inEp(sel)){sel=null;$('#fx').innerHTML='';renderCard();syncHash()}}animateTo(fitBox(BOXES[v],v==='pal'?1.04:1));setView(v);renderQuick(v)}
 $('#v-pal').onclick=()=>goView('pal');$('#v-med').onclick=()=>goView('med');
 const QUICK={pal:[['galilee','Галилея'],['jud','Иудея'],['pal','Вся Палестина']],med:[['greece','Македония и Ахаия'],['asia','Малая Азия'],['med','Всё Средиземноморье']],
-  ot:[['canaan','Ханаан'],['egypt','Египет'],['meso','Месопотамия'],['east','Ближний Восток']]};
-function renderQuick(v){if(ep!=='nt')v='ot';const q=$('#quick');q.innerHTML='';(QUICK[v]||[]).forEach(([b,t])=>{const btn=document.createElement('button');btn.textContent=t;btn.onclick=()=>{animateTo(fitBox(BOXES[b],b==='galilee'||b==='jud'?1.15:1));setView(b==='pal'||b==='galilee'||b==='jud'?'pal':'med')};q.appendChild(btn)})}
+  ot:[['canaan','Ханаан'],['egypt','Египет'],['meso','Месопотамия'],['east','Ближний Восток']],
+  exodus:[['delta','Дельта Нила'],['sinai','Синай'],['exo','Весь путь']]};
+function renderQuick(v){if(ep!=='nt')v=QUICK[ep]?ep:'ot';const q=$('#quick');q.innerHTML='';(QUICK[v]||[]).forEach(([b,t])=>{const btn=document.createElement('button');btn.textContent=t;btn.onclick=()=>{animateTo(fitBox(BOXES[b],b==='galilee'||b==='jud'?1.15:1));setView(b==='pal'||b==='galilee'||b==='jud'?'pal':'med')};q.appendChild(btn)})}
 
 /* ---------- theme / fullscreen ---------- */
 $('#theme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'};
@@ -300,15 +302,15 @@ for(const id in PL){const p=PL[id];if(p.t!=='r'&&p.t!=='p')continue;const[x,y]=X
   const e=el('text',{class:p.t==='r'?'region':'phys'+(p.land?' land-l':''),x,y},labelsG);e.textContent=p.t==='r'?p.n.toUpperCase():p.n;
   e.addEventListener('click',()=>{if(!moved)pick(id,true)});
   (p.t==='r'?REGEL:PHYSEL)[id]=e}
-SEAS.forEach(([id,t,z],i)=>{const[x,y]=XY[id];XY['sea'+i]=[x,y];const e=el('text',{class:'phys',x,y},labelsG);e.textContent=t;SEAEL.push([e,z])});
+SEAS.forEach(([id,t,z],i)=>{const[x,y]=XY[id];XY['sea'+i]=[x,y];const e=el('text',{class:'phys',x,y},labelsG);e.textContent=t;SEAEL.push([e,z,id])});
 
 /* ---------- routes ---------- */
 function smooth(pts){let d=`M${pts[0][0]},${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2,t=.18;
   d+=` C${(p1[0]+(p2[0]-p0[0])*t).toFixed(2)},${(p1[1]+(p2[1]-p0[1])*t).toFixed(2)} ${(p2[0]-(p3[0]-p1[0])*t).toFixed(2)},${(p2[1]-(p3[1]-p1[1])*t).toFixed(2)} ${p2[0]},${p2[1]}`}return d}
-const routesG=$('#routes');const RON=Object.assign({j1:false,j2:false,j3:false,j4:false,a1:true,a2:false,a3:false,a4:false},store.get('atlas-routes',{}));
+const routesG=$('#routes');const RON=Object.assign({j1:false,j2:false,j3:false,j4:false,a1:true,a2:false,a3:false,a4:false,e1:true,e2:true,e3:false},store.get('atlas-routes',{}));
 for(const id in J){J[id].p=el('path',{class:'route '+id,d:smooth(J[id].pts.map(p=>XY[p])),stroke:`var(--${id})`},routesG)}
 function renderLegend(){const lg=$('#legend');lg.innerHTML='';const ids=Object.keys(J).filter(id=>J[id].ep===ep);$('#routes-box').hidden=!ids.length;$('#routes-h').textContent=EPOCHS[ep].routes||'Маршруты';for(const id of ids){const b=document.createElement('button');b.setAttribute('aria-pressed',String(!!RON[id]));
-  b.innerHTML=`<i class="${id==='j4'||id==='a4'?'d':''}" style="--c:var(--${id})"></i>${J[id].name}`;b.onclick=()=>{RON[id]=!RON[id];store.set('atlas-routes',RON);renderLegend();drawRoutes()};lg.appendChild(b)}}
+  b.innerHTML=`<i class="${['j4','a4','e3'].includes(id)?'d':''}" style="--c:var(--${id})"></i>${J[id].name}`;b.onclick=()=>{RON[id]=!RON[id];store.set('atlas-routes',RON);renderLegend();drawRoutes()};lg.appendChild(b)}}
 function drawRoutes(){for(const id in J)J[id].p.style.display=RON[id]&&J[id].ep===ep?'':'none';restyle()}
 /* territories and Christ's routes */
 $('#landc').setAttribute('d',LAND);
@@ -375,12 +377,12 @@ function restyle(){const pk=pxk(),k=pk*LS,z=zf(),act=activeSet();const pal=z<0.3
     labels.push({kind:'c',id,c,p,big,pr:hov?300:isSel?200:st?100+(st==='on'?5:0)+(p.k===1?20:p.k===2?10:0):p.k===1?60:p.k===2?50:40})}
   // regions / physical features / seas: background labels, placed among themselves
   const bg=[];
-  for(const id in REGEL){const e=REGEL[id],p=PL[id];const on=!!act[id]||sel===id;const vis=on||(inEp(id)&&(p.z==='pal'?pal:z>0.14&&!(pal&&PALREG.has(p.n))));
+  for(const id in REGEL){const e=REGEL[id],p=PL[id];const on=!!act[id]||sel===id;const vis=on||(!p.nb&&inEp(id)&&(p.z==='pal'?pal:z>0.14&&!(pal&&PALREG.has(p.n))));
     if(!vis){e.style.display='none';continue}e.classList.toggle('on',on);e.classList.toggle('place',!!MENT[id]);
     bg.push({id,e,on,f:(p.z==='pal'?12:11.5)*k*(on?1.25:1),pr:on?(sel===id?190:110):35})}
   for(const id in PHYSEL){const e=PHYSEL[id],p=PL[id];const on=!!act[id]||sel===id;if(!((pal&&inEp(id))||on)){e.style.display='none';continue}
     e.classList.toggle('on',on);e.classList.toggle('place',!!MENT[id]);bg.push({id,e,on,f:13*k*(on?1.15:1),pr:on?105:45})}
-  SEAEL.forEach(([e,zz],i)=>{const vis=zz==='pal'?pal:z>0.18;if(!vis){e.style.display='none';return}bg.push({id:'sea'+i,e,on:false,f:13*k,pr:30})});
+  SEAEL.forEach(([e,zz,sid],i)=>{const vis=inEp(sid)&&(zz==='pal'?pal:z>0.18);if(!vis){e.style.display='none';return}bg.push({id:'sea'+i,e,on:false,f:13*k,pr:30})});
   bg.sort((x,y)=>y.pr-x.pr);
   const placeBg=(L,soft)=>{const{e,f}=L;e.style.display='';e.setAttribute('font-size',f.toFixed(3));const[x0,y0]=XY[L.id];
     const w=mw(e,'r_'+L.id+'_'+e.classList.contains('region'))*f/100,h=f*1.1;

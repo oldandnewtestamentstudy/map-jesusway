@@ -51,7 +51,8 @@ const F = 'data/places.json';
 for (const [id, p] of Object.entries(places)) {
   const w = `место «${id}»`;
   if (!/^[a-z0-9_]+$/.test(id)) err(F, `${w}: в имени-ключе только латинские строчные буквы, цифры и «_»`);
-  unknownKeys(F, w, p, ['name', 'lonlat', 'type', 'view', 'label', 'key', 'on_land', 'note', 'epochs']);
+  unknownKeys(F, w, p, ['name', 'lonlat', 'type', 'view', 'label', 'key', 'on_land', 'note', 'epochs', 'background']);
+  if (p.background !== undefined && (p.background !== false || p.type !== 'region')) err(F, `${w}: background: false бывает только у type: region — подпись видна, лишь когда место выбрано`);
   if (p.epochs !== undefined && (!Array.isArray(p.epochs) || !p.epochs.every(e => epochs[e]))) err(F, `${w}: epochs — список эпох из data/epochs.json: ${Object.keys(epochs).join(', ')}`);
   if (!str(p.name)) err(F, `${w}: нет названия (name)`);
   checkPt(F, w, p.lonlat);
@@ -167,6 +168,7 @@ for (const [id, p] of Object.entries(places)) {
   if (p.label) o.a = SIDE[p.label];
   if (p.key) o.k = p.key;
   if (p.on_land) o.land = 1;
+  if (p.background === false) o.nb = 1;
   if (p.note) o.m = p.note;
   PL[id] = o;
 }
