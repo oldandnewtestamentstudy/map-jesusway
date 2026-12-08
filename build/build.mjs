@@ -28,6 +28,8 @@ const routeSets = routeFiles.map(f => [`data/routes/${f}`, readJson(`data/routes
 const christ = readJson('data/routes/christ.json');
 const terr = readJson('data/regions/palestine-30.json');
 const base = readJson('geo/base.json');
+const areaFiles = fs.readdirSync(path.join(ROOT, 'data/regions')).filter(f => f.endsWith('.json') && f !== 'palestine-30.json').sort();
+const areaSets = areaFiles.map(f => [`data/regions/${f}`, readJson(`data/regions/${f}`)]);
 const atlasSrc = rd('src/atlas.html');
 if (errors.length) fail();
 
@@ -136,6 +138,20 @@ for (const k of ['pilate', 'antipas', 'philip', 'decap']) if (!terr.areas?.[k]) 
 for (const [k, polys] of Object.entries(terr.areas || {})) polys.forEach((poly, i) => poly.forEach((v, n) => checkPt(TF, `область «${k}», контур ${i + 1}, точка ${n + 1}`, v)));
 (terr.inner || []).forEach((line, i) => line.forEach((v, n) => checkPt(TF, `граница ${i + 1}, точка ${n + 1}`, v)));
 
+// области эпох (regions/*.json, кроме palestine-30.json): колена и т. п.
+for (const [AF, as] of areaSets) {
+  if (!as) continue;
+  unknownKeys(AF, 'файл', as, ['epoch', 'title', 'note', 'areas']);
+  if (!epochs[as.epoch]) err(AF, `нужна эпоха (epoch) из data/epochs.json`);
+  if (!str(as.title)) err(AF, 'нет заголовка (title)');
+  for (const [k, a] of Object.entries(as.areas || {})) {
+    unknownKeys(AF, `область «${k}»`, a, ['name', 'hue', 'polygons']);
+    if (!str(a.name)) err(AF, `область «${k}»: нет названия`);
+    if (typeof a.hue !== 'number') err(AF, `область «${k}»: hue — оттенок цвета, число 0–360`);
+    (a.polygons || []).forEach((poly, i) => poly.forEach((v, n) => checkPt(AF, `область «${k}», контур ${i + 1}, точка ${n + 1}`, v)));
+  }
+}
+
 // подложка
 if (JSON.stringify(base.projection) !== JSON.stringify(P))
   err('geo/base.json', 'подложка собрана для другой проекции или рамки, чем в data/views.json — запустите npm run geo');
@@ -196,7 +212,10 @@ for (const id in PE) PE[id] = [...PE[id]];
 const EPOCHS = epochs;
 
 const MAP = { w: P.width, h: P.height };
-const consts = { MAP, LAND: base.LAND, LAKES: base.LAKES, RIVERS: base.RIVERS, GRAT: base.GRAT, XY, BOXES, TERR, INNER, CROUTES, PL, PE, SEAS, BOOKS, J, EPOCHS };
+const EAREAS = {};
+for (const [, as] of areaSets) EAREAS[as.epoch] = { title: as.title, note: as.note || '',
+  areas: Object.entries(as.areas).map(([k, a]) => [k, a.name, a.hue, a.polygons.map(poly => 'M' + pp(poly).map(p => p.join(',')).join('L') + 'Z').join('')]) };
+const consts = { MAP, LAND: base.LAND, LAKES: base.LAKES, RIVERS: base.RIVERS, GRAT: base.GRAT, XY, BOXES, TERR, INNER, CROUTES, PL, PE, SEAS, BOOKS, J, EPOCHS, EAREAS };
 const DATA = Object.entries(consts).map(([k, v]) => `const ${k}=${JSON.stringify(v)};`).join('\n');
 
 if (atlasSrc.split('/*DATA*/').length !== 2) { err('src/atlas.html', 'метка /*DATA*/ должна встречаться ровно один раз'); fail(); }

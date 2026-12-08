@@ -17,6 +17,7 @@
   --a1:var(--j1); --a2:var(--j3); --a3:var(--j2); --a4:var(--j4);
   --e1:var(--j1); --e2:var(--j1); --e3:var(--j4);
   --w1:var(--j1); --w2:var(--j1); --w3:var(--j4); --w4:var(--j3);
+  --c1:var(--j1); --c2:var(--j3); --c3:var(--j2);
   --t1:rgba(196,92,64,.13); --t2:rgba(70,140,70,.15); --t3:rgba(100,90,175,.13); --t4:rgba(200,150,40,.17);
   --b1:#B5654E; --b2:#4E8A4E; --b3:#7068B0; --b4:#B08A2A; --cr1:#A3361E; --cr2:#1F5FA8;
   --f-disp:'Oswald','Arial Narrow',Arial,sans-serif; --f-map:'Lora',Georgia,serif; --f-ui:'Rubik',Arial,sans-serif;
@@ -66,6 +67,7 @@ svg#map.drag{cursor:grabbing}
 .tb{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .tb.pilate{stroke:var(--b1)} .tb.antipas{stroke:var(--b2)} .tb.philip{stroke:var(--b3)} .tb.decap{stroke:var(--b4)}
 .tb.inner{stroke:var(--b1);stroke-dasharray:4 4;stroke-width:1.2}
+.ea{stroke-width:1;vector-effect:non-scaling-stroke;stroke-opacity:.75}
 .croute{fill:none;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .croute.cr_sam{stroke:var(--cr1)} .croute.cr_per{stroke:var(--cr2);stroke-dasharray:9 6}
 .region.faint,.phys.faint{opacity:.3}
@@ -179,6 +181,7 @@ footer{margin-top:10px;font-size:12px;color:var(--soft)}
         <defs><clipPath id="landclip"><path id="landc"/></clipPath></defs>
         <path class="land" id="land"/>
         <g id="terr" clip-path="url(#landclip)"></g>
+        <g id="earea" clip-path="url(#landclip)"></g>
         <path class="lake" id="lakes"/>
         <path class="river" id="rivers"/>
         <g id="croutes"></g>
@@ -224,6 +227,11 @@ footer{margin-top:10px;font-size:12px;color:var(--soft)}
         </div>
         <label class="tg"><input type="checkbox" id="t-cr1"><i style="--c:var(--cr1)"></i><span>Путь через Самарию<small>Короткий, около трёх дней; так шёл Иисус в Ин 4:3–5, 43</small></span></label>
         <label class="tg"><input type="checkbox" id="t-cr2"><i class="d" style="--c:var(--cr2)"></i><span>В обход Самарии — через Перею и Иерихон<small>Обычный путь галилейских паломников; ср. Мк 10:1, 46. «Иудеи с самарянами не сообщаются» (Ин 4:9)</small></span></label>
+      </div>
+      <div class="box" id="ep-areas" hidden>
+        <h2 id="ea-h"></h2>
+        <label class="tg"><input type="checkbox" id="t-ea"><span id="ea-t"></span></label>
+        <div class="tleg" id="ea-leg"></div>
       </div>
       <div class="box" id="routes-box">
         <h2 id="routes-h">Путешествия Павла</h2>
@@ -287,7 +295,8 @@ $('#v-pal').onclick=()=>goView('pal');$('#v-med').onclick=()=>goView('med');
 const QUICK={pal:[['galilee','Галилея'],['jud','Иудея'],['pal','Вся Палестина']],med:[['greece','Македония и Ахаия'],['asia','Малая Азия'],['med','Всё Средиземноморье']],
   ot:[['canaan','Ханаан'],['egypt','Египет'],['meso','Месопотамия'],['east','Ближний Восток']],
   exodus:[['delta','Дельта Нила'],['sinai','Синай'],['exo','Весь путь']],
-  wilderness:[['kadesh','Кадес и Едом'],['transjordan','За Иорданом'],['wild','Весь путь']]};
+  wilderness:[['kadesh','Кадес и Едом'],['transjordan','За Иорданом'],['wild','Весь путь']],
+  conquest:[['centre','Иерихон, Гай, Гаваон'],['north','Север'],['canaan','Вся земля']]};
 function renderQuick(v){if(ep!=='nt')v=QUICK[ep]?ep:'ot';const q=$('#quick');q.innerHTML='';(QUICK[v]||[]).forEach(([b,t])=>{const btn=document.createElement('button');btn.textContent=t;btn.onclick=()=>{animateTo(fitBox(BOXES[b],b==='galilee'||b==='jud'?1.15:1));setView(b==='pal'||b==='galilee'||b==='jud'?'pal':'med')};q.appendChild(btn)})}
 
 /* ---------- theme / fullscreen ---------- */
@@ -309,7 +318,7 @@ SEAS.forEach(([id,t,z],i)=>{const[x,y]=XY[id];XY['sea'+i]=[x,y];const e=el('text
 /* ---------- routes ---------- */
 function smooth(pts){let d=`M${pts[0][0]},${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2,t=.18;
   d+=` C${(p1[0]+(p2[0]-p0[0])*t).toFixed(2)},${(p1[1]+(p2[1]-p0[1])*t).toFixed(2)} ${(p2[0]-(p3[0]-p1[0])*t).toFixed(2)},${(p2[1]-(p3[1]-p1[1])*t).toFixed(2)} ${p2[0]},${p2[1]}`}return d}
-const routesG=$('#routes');const RON=Object.assign({j1:false,j2:false,j3:false,j4:false,a1:true,a2:false,a3:false,a4:false,e1:true,e2:true,e3:false,w1:true,w2:true,w3:false,w4:false},store.get('atlas-routes',{}));
+const routesG=$('#routes');const RON=Object.assign({j1:false,j2:false,j3:false,j4:false,a1:true,a2:false,a3:false,a4:false,e1:true,e2:true,e3:false,w1:true,w2:true,w3:false,w4:false,c1:true,c2:false,c3:false},store.get('atlas-routes',{}));
 for(const id in J){J[id].p=el('path',{class:'route '+id,d:smooth(J[id].pts.map(p=>XY[p])),stroke:`var(--${id})`},routesG)}
 function renderLegend(){const lg=$('#legend');lg.innerHTML='';const ids=Object.keys(J).filter(id=>J[id].ep===ep);$('#routes-box').hidden=!ids.length;$('#routes-h').textContent=EPOCHS[ep].routes||'Маршруты';for(const id of ids){const b=document.createElement('button');b.setAttribute('aria-pressed',String(!!RON[id]));
   b.innerHTML=`<i class="${['j4','a4','e3','w3'].includes(id)?'d':''}" style="--c:var(--${id})"></i>${J[id].name}`;b.onclick=()=>{RON[id]=!RON[id];store.set('atlas-routes',RON);renderLegend();drawRoutes()};lg.appendChild(b)}}
@@ -326,6 +335,15 @@ function palGo(){if(zf()>0.35)goView('pal')}
 tT.onchange=()=>{PON.terr=tT.checked;store.set('atlas-pal',PON);if(tT.checked)palGo();drawPal()};
 t1.onchange=()=>{PON.cr_sam=t1.checked;store.set('atlas-pal',PON);if(t1.checked)palGo();drawPal()};
 t2.onchange=()=>{PON.cr_per=t2.checked;store.set('atlas-pal',PON);if(t2.checked)palGo();drawPal()};
+/* ---------- areas of an epoch (tribes…) ---------- */
+// области эпохи: заливка по оттенку hue, легенда и переключатель в боковой панели
+let EON=store.get('atlas-ea',true);
+function drawEA(){const A=EAREAS[ep],g=$('#earea'),lg=$('#ea-leg');g.innerHTML='';lg.innerHTML='';$('#ep-areas').hidden=!A;if(!A)return;
+  $('#ea-h').textContent=EPOCHS[ep].name.replace(/^Ветхий Завет · /,'');$('#ea-t').innerHTML='';$('#ea-t').append(A.title);
+  const sm=document.createElement('small');sm.textContent=A.note;$('#ea-t').append(sm);$('#t-ea').checked=EON;lg.style.display=EON?'':'none';
+  for(const[k,n,h,d]of A.areas){const f=`hsla(${h},60%,55%,.2)`,c=`hsl(${h},45%,42%)`;el('path',{class:'ea',d,fill:f,stroke:c},g);
+    const sp=document.createElement('span');sp.innerHTML=`<em style="--f:${f};--c:${c}"></em><div></div>`;sp.querySelector('div').textContent=n;lg.append(sp)}}
+$('#t-ea').onchange=e=>{EON=e.target.checked;store.set('atlas-ea',EON);$('#ea-leg').style.display=EON?'':'none';restyle()};
 function drawPal(){$('#tleg').style.display=PON.terr?'':'none';CRP.cr_sam.style.display=PON.cr_sam?'':'none';CRP.cr_per.style.display=PON.cr_per?'':'none';restyle()}
 
 /* ---------- cities ---------- */
@@ -348,7 +366,7 @@ let book=null,idx=-1,sel=null;
 let ep='nt';
 function inEp(id){const e=PE[id];return !e||e.includes('*')||e.includes(ep)}
 function setEp(e){if(!EPOCHS[e]||e===ep)return;ep=e;$('#ep-name').textContent=EPOCHS[ep].name;$('#nt-pal').hidden=ep!=='nt';
-  renderLegend();drawRoutes();setView(null);renderQuick(null)}
+  drawEA();renderLegend();drawRoutes();setView(null);renderQuick(null)}
 const MENT={};BOOKS.forEach(b=>b.items.forEach((it,i)=>{(MENT[it[0]]=MENT[it[0]]||[]).push({b,i,it})}));
 function activeSet(){const s={};if(book)book.items.forEach(it=>{const r=it[3]==='fr'?'fr':'on';if(!s[it[0]]||r==='on')s[it[0]]=r});return s}
 
@@ -358,9 +376,15 @@ function mw(e,key){if(MW[key])return MW[key];const fs=e.getAttribute('font-size'
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in MW)delete MW[k];restyle()});
 const SIDES=['r','l','t','b','tr','br','tl','bl'];
 function restyle(){const pk=pxk(),k=pk*LS,z=zf(),act=activeSet();const pal=z<0.3;
-  const placed=[];const hits=b=>{for(const p of placed)if(b[0]<p[2]&&b[2]>p[0]&&b[1]<p[3]&&b[3]>p[1])return true;return false};
+  const placed=[];const hits=(b,ign,own)=>{for(const p of placed)if(!(ign&&p.soft)&&!(own&&p.own===own)&&b[0]<p[2]&&b[2]>p[0]&&b[1]<p[3]&&b[3]>p[1])return true;return false};
+  // кнопки поверх карты — тоже препятствие
+  {const sr=svg.getBoundingClientRect();if(sr.width)for(const q of document.querySelectorAll('.zoom button,#quick button')){const b=q.getBoundingClientRect();if(!b.width)continue;const m=4;
+    placed.push([vb[0]+(b.left-m-sr.left)*pk,vb[1]+(b.top-m-sr.top)*pk,vb[0]+(b.right+m-sr.left)*pk,vb[1]+(b.bottom+m-sr.top)*pk])}}
+  const outV=b=>b[0]<vb[0]||b[2]>vb[0]+vb[2]||b[1]<vb[1]||b[3]>vb[1]+vb[3];
+  // города и точки ставятся раньше фона: бледная подпись не ложится на подпись города
+  let nCity=1e9;const hitsCity=b=>{for(let i=0;i<Math.min(nCity,placed.length);i++){const p=placed[i];if(b[0]<p[2]&&b[2]>p[0]&&b[1]<p[3]&&b[3]>p[1])return true}return false};
   const showRoutes=Object.keys(RON).some(id=>RON[id]&&J[id]&&J[id].ep===ep);const NT=ep==='nt';
-  const terrOn=NT&&PON.terr&&z<0.5;$('#terr').style.display=terrOn?'':'none';$('#croutes').style.display=NT&&z<0.5?'':'none';
+  const terrOn=NT&&PON.terr&&z<0.5;$('#terr').style.display=terrOn?'':'none';$('#earea').style.display=EAREAS[ep]&&EON&&z<0.5?'':'none';$('#croutes').style.display=NT&&z<0.5?'':'none';
   const labels=[]; // {pr, kind, ...}
   // cities: visibility, dots (obstacles), label wishes
   for(const id in CEL){const c=CEL[id],p=PL[id];const st=act[id];const isSel=sel===id,hov=hoverId===id;const inPal=p.z==='pal';
@@ -372,7 +396,7 @@ function restyle(){const pk=pxk(),k=pk*LS,z=zf(),act=activeSet();const pal=z<0.3
     c.g.classList.toggle('on',st==='on');c.g.classList.toggle('from',st==='fr');c.g.classList.toggle('sel',isSel);
     const quiet=!st&&!isSel;c.g.classList.toggle('faint',quiet&&!!book&&!hov);
     const big=!!st||isSel||hov;const r=(big?6.5:4.5)*pk;c.dot.setAttribute('r',r.toFixed(3));c.hit.setAttribute('r',(15*pk).toFixed(3));
-    if(big||!book)placed.push([c.x-r,c.y-r,c.x+r,c.y+r]);
+    {const rr=big||!book?r:r*.85,bx=[c.x-rr,c.y-rr,c.x+rr,c.y+rr];if(!(big||!book))bx.soft=1;bx.own=id;bx.g=c.g;placed.push(bx)}  // и бледные точки — препятствие (мягкое) для подписей
     let want=big||p.k===1||(inPal?pal&&(p.k||z<0.12||!book):(p.k===2?z<0.6:z<0.35));
     if(quiet&&book&&!(p.k===1)&&z>0.12&&!hov)want=false;
     if(!want){c.lbl.style.display='none';continue}
@@ -388,9 +412,14 @@ function restyle(){const pk=pxk(),k=pk*LS,z=zf(),act=activeSet();const pal=z<0.3
   bg.sort((x,y)=>y.pr-x.pr);
   const placeBg=(L,soft)=>{const{e,f}=L;e.style.display='';e.setAttribute('font-size',f.toFixed(3));const[x0,y0]=XY[L.id];
     const w=mw(e,'r_'+L.id+'_'+e.classList.contains('region'))*f/100,h=f*1.1;
-    for(const dy of [0,-0.9*h,0.9*h]){const y=y0+dy;const b=[x0-w/2,y-h*.8,x0+w/2,y+h*.2];if(!hits(b)){e.setAttribute('y',y.toFixed(3));placed.push(b);e.classList.remove('faint');return}}
-    e.setAttribute('y',y0.toFixed(3));if(soft)e.classList.add('faint');else{e.classList.remove('faint');placed.push([x0-w/2,y0-h*.8,x0+w/2,y0+h*.2])}};
-  bg.filter(L=>L.on).forEach(L=>placeBg(L,false));
+    // у подписи с кольцом (место книги) занятая площадь — всё кольцо
+    const px=L.on?16*k:0,up=L.on?f*1.45:h*.8,dn=L.on?f*.75:h*.2;
+    // варианты: на месте, выше-ниже на одну и две строки, чуть левее-правее
+    for(const dx of [0,-0.3*w,0.3*w])for(const dy of [0,-0.9*h,0.9*h,-1.8*h,1.8*h]){if(dx&&Math.abs(dy)>h)continue;const x=x0+dx,y=y0+dy;const b=[x-w/2-px,y-up,x+w/2+px,y+dn];
+      if(!hits(b)&&!outV(b)){e.setAttribute('x',x.toFixed(3));e.setAttribute('y',y.toFixed(3));placed.push(b);e.classList.remove('faint');return}}
+    e.setAttribute('x',x0.toFixed(3));e.setAttribute('y',y0.toFixed(3));if(soft){e.style.display='none';return}if(soft)e.classList.add('faint');else{e.classList.remove('faint');placed.push([x0-w/2-px,y0-up,x0+w/2+px,y0+dn])}};
+  // выбранное место — сразу; прочие места книги с кольцом уступают городам: сдвигаются или бледнеют без кольца
+  bg.filter(L=>L.on&&L.id===sel).forEach(L=>placeBg(L,false));
   labels.sort((x,y)=>y.pr-x.pr);
   for(const L of labels){
     if(L.kind==='c'){const{c,p,id}=L;const f=(L.big?16:14)*k;const w=mw(c.lbl,'c_'+id+(L.big||c.g.classList.contains('faint')?'b'+(L.big?1:0):''))*f/100*1.04,h=f*1.08,o=(L.big?10:8)*pk;
@@ -398,20 +427,27 @@ function restyle(){const pk=pxk(),k=pk*LS,z=zf(),act=activeSet();const pal=z<0.3
       for(const a of order){let tx,ty,anc,b;
         if(a==='r'){tx=c.x+o;ty=c.y+f*.35;anc='start';b=[tx,c.y-h/2,tx+w,c.y+h/2]}
         else if(a==='l'){tx=c.x-o;ty=c.y+f*.35;anc='end';b=[tx-w,c.y-h/2,tx,c.y+h/2]}
-        else if(a==='t'){tx=c.x;ty=c.y-o;anc='middle';b=[tx-w/2,ty-h*.8,tx+w/2,ty+h*.2]}
-        else if(a==='b'){tx=c.x;ty=c.y+o+f*.8;anc='middle';b=[tx-w/2,ty-h*.8,tx+w/2,ty+h*.2]}
-        else{const up=a[0]==='t',rt=a[1]==='r';tx=c.x+(rt?o*.6:-o*.6);ty=up?c.y-o*.6:c.y+o*.6+f*.8;anc=rt?'start':'end';b=[rt?tx:tx-w,ty-h*.8,rt?tx+w:tx,ty+h*.2]}
-        if(!hits(b)){pick={tx,ty,anc,b};break}
+        else if(a==='t'){tx=c.x;ty=c.y-o;anc='middle';b=[tx-w/2,ty-f*.74,tx+w/2,ty+h*.2]}
+        else if(a==='b'){tx=c.x;ty=c.y+o+f*.8;anc='middle';b=[tx-w/2,ty-f*.74,tx+w/2,ty+h*.2]}
+        else{const up=a[0]==='t',rt=a[1]==='r';tx=c.x+(rt?o*.6:-o*.6);ty=up?c.y-o*.6:c.y+o*.6+f*.8;anc=rt?'start':'end';b=[rt?tx:tx-w,ty-f*.74,rt?tx+w:tx,ty+h*.2]}
+        const out=b[0]<vb[0]||b[2]>vb[0]+vb[2]||b[1]<vb[1]||b[3]>vb[1]+vb[3];
+        if(!hits(b,false,id)){if(!out){pick={tx,ty,anc,b};break}if(!L.edge)L.edge={tx,ty,anc,b}}
+        if(!pick&&!out&&!L.soft2&&!hits(b,true,id))L.soft2={tx,ty,anc,b};
         if(!pick&&a===order[0]&&L.pr>=200)pick={tx,ty,anc,b,forced:1}}
       if(pick&&pick.forced){/* keep looking already done: use forced only if nothing else fit */}
+      if(!pick&&L.soft2&&L.big)pick=L.soft2;
+      if(!pick&&L.edge&&L.big)pick=L.edge;  // у края карты — только если иначе некуда  // место книги может лечь на бледную точку, но не на подпись
       if(!pick){c.lbl.style.display='none';continue}
       c.lbl.style.display='';c.lbl.setAttribute('font-size',f.toFixed(3));c.lbl.style.strokeWidth=(3.5*k)+'px';
-      c.lbl.setAttribute('x',pick.tx.toFixed(3));c.lbl.setAttribute('y',pick.ty.toFixed(3));c.lbl.setAttribute('text-anchor',pick.anc);placed.push(pick.b)}
+      c.lbl.setAttribute('x',pick.tx.toFixed(3));c.lbl.setAttribute('y',pick.ty.toFixed(3));c.lbl.setAttribute('text-anchor',pick.anc);placed.push(pick.b);
+      if(pick===L.soft2)for(const q of placed)if(q.soft&&q.g&&pick.b[0]<q[2]&&pick.b[2]>q[0]&&pick.b[1]<q[3]&&pick.b[3]>q[1])q.g.style.display='none'}
   }
+  nCity=placed.length;
+  bg.filter(L=>L.on&&L.id!==sel).forEach(L=>placeBg(L,'hide'));
   bg.filter(L=>!L.on).forEach(L=>placeBg(L,true));
   // rings around regions
   const rings=$('#rings');rings.innerHTML='';
-  const ring=(id,from)=>{const e=REGEL[id]||PHYSEL[id];if(!e)return;const x=+e.getAttribute('x'),y=+e.getAttribute('y');const f=+e.getAttribute('font-size');const w=mw(e,'r_'+id+'_'+e.classList.contains('region'))*f/100;
+  const ring=(id,from)=>{const e=REGEL[id]||PHYSEL[id];if(!e||e.classList.contains('faint')||e.style.display==='none')return;const x=+e.getAttribute('x'),y=+e.getAttribute('y');const f=+e.getAttribute('font-size');const w=mw(e,'r_'+id+'_'+e.classList.contains('region'))*f/100;
     el('ellipse',{class:'ring',cx:x,cy:y-f*.35,rx:w/2+16*k,ry:f*1.1,style:from?'stroke:var(--from)':''},rings)};
   for(const id in act){if(PL[id].t)ring(id,act[id]==='fr')}
   if(sel&&PL[sel].t&&!act[sel])ring(sel,false);

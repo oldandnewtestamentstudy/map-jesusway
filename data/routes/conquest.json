@@ -1,0 +1,11 @@
+{
+  "epoch": "conquest",
+  "journeys": {
+    "c1": {"name": "Через Иордан к Иерихону и Гаю (Нав 3–8)", "stops": ["w_plains", "gilgal", "jericho", "ai"]},
+    "c2": {"name": "Южный поход (Нав 10)", "stops": ["gilgal", "gibeon", "bethhoron", "w_azekah", "lachish", "hebron", "debir"]},
+    "c3": {"name": "Северный поход (Нав 11)", "stops": ["gilgal", "w_jvalley1", "w_jvalley2", "hazor"]}
+  },
+  "waypoints": {
+    "w_azekah": [34.94, 31.7], "w_jvalley1": [35.55, 32.35], "w_jvalley2": [35.5, 32.88]
+  }
+}
